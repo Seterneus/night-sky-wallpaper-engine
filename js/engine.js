@@ -110,16 +110,18 @@
         'u_lightning', 'u_lightning_pos',
         'u_shooting_star', 'u_shooting_star_progress', 'u_shooting_star_brightness', 'u_shooting_star_len',
         'u_owl_data', 'u_owl_dir', 'u_owl_wing_phase',
-        'u_parallax', 'u_cloud_tex', 'u_moon_tex', 'u_mountain_tex'
+        'u_santa_data', 'u_santa_dir', 'u_santa_phase',
+        'u_parallax', 'u_cloud_tex', 'u_moon_tex', 'u_mountain_tex', 'u_santa_tex'
     ]);
 
     const uComp = getUniforms(progComp, [
         'u_scene_tex', 'u_cloud_tex',
         'u_fg_left_albedo', 'u_fg_left_data', 'u_fg_right_albedo', 'u_fg_right_data',
+        'u_xmas_albedo', 'u_xmas_data',
         'u_resolution', 'u_time', 'u_hdr_scale',
         'u_rain_light', 'u_rain_heavy', 'u_snow_amt', 'u_wind_amt', 'u_fog_amt',
         'u_aurora_amt', 'u_aurora_color_mode',
-        'u_storm_purple_torch', 'u_show_fireflies', 'u_show_leaves',
+        'u_storm_purple_torch', 'u_show_fireflies', 'u_show_leaves', 'u_show_christmas_tree',
         'u_audio_mode', 'u_audio_bass', 'u_audio_mid', 'u_audio_high',
         'u_lightning', 'u_lightning_pos', 'u_parallax', 'u_left_torch_uv'
     ]);
@@ -244,6 +246,8 @@
     let show_falling_leaves = true;
     let shooting_stars_enabled = true;
     let owl_enabled = true;
+    let show_christmas_tree = true;
+    let show_santa = true;
     let targetFps = 0; // 0 = uncapped (native VSync)
 
     // Smooth crossfaded weather state
@@ -379,6 +383,30 @@
         owl_dy = (owl_ey - owl_sy) / d;
         owl_px = owl_sx; owl_py = owl_sy; owl_alpha = 0; owl_wing = 0;
         next_owl_flight = performance.now() / 1000 + owl_dur + (45 + Math.random() * 45);
+    }
+
+    // Distant Flying Santa Sleigh & Reindeer State (every 45-85s!)
+    let santa_active = false;
+    let santa_sx = -0.14, santa_sy = 0.72, santa_ex = 1.14, santa_ey = 0.76;
+    let santa_px = -0.14, santa_py = 0.72, santa_dx = 1, santa_dy = 0.04;
+    let santa_scale = 0.068, santa_alpha = 0, santa_dur = 16.0, santa_start = 0, santa_phase = 0;
+    let next_santa_flight = performance.now() / 1000 + (22 + Math.random() * 35);
+
+    function triggerSantaFlight() {
+        santa_active = true;
+        santa_start = performance.now() / 1000;
+        santa_dur = 14.0 + Math.random() * 5.0;
+        santa_scale = 0.044 + Math.random() * 0.012;
+        const l2r = Math.random() > 0.35;
+        santa_sx = l2r ? -0.14 : 1.14;
+        santa_ex = l2r ? 1.14 : -0.14;
+        santa_sy = 0.67 + Math.random() * 0.10;
+        santa_ey = 0.70 + Math.random() * 0.10;
+        const d = Math.hypot(santa_ex - santa_sx, santa_ey - santa_sy) || 1;
+        santa_dx = (santa_ex - santa_sx) / d;
+        santa_dy = (santa_ey - santa_sy) / d;
+        santa_px = santa_sx; santa_py = santa_sy; santa_alpha = 0; santa_phase = 0;
+        next_santa_flight = performance.now() / 1000 + santa_dur + (45 + Math.random() * 40);
     }
 
     // ------------------------------------------------------------------------
@@ -616,6 +644,13 @@
         if (elDemo) elDemo.classList.toggle('active', audio_demo_active);
         const elQ = document.getElementById('btn-quality');
         if (elQ) elQ.innerText = `Quality: ${qLabels[qualityPreset]} [Q]`;
+        const elTree = document.getElementById('btn-xmas-tree');
+        if (elTree) elTree.classList.toggle('active', show_christmas_tree);
+    }
+
+    function toggleChristmasTree() {
+        show_christmas_tree = !show_christmas_tree;
+        refreshControlLabels();
     }
 
     function cycleAuroraIntensity() {
@@ -670,6 +705,8 @@
     window.cycleQuality = cycleQuality;
     window.triggerShootingStar = triggerShootingStar;
     window.triggerOwlFlight = triggerOwlFlight;
+    window.triggerSantaFlight = triggerSantaFlight;
+    window.toggleChristmasTree = toggleChristmasTree;
     window.toggleMenu = toggleMenu;
     window.toggleAudio = toggleAudio;
     window.startAudio = startAudio;
@@ -691,6 +728,8 @@
         else if (k === 'q') cycleQuality();
         else if (k === 's') triggerShootingStar();
         else if (k === 'o') triggerOwlFlight();
+        else if (k === 'c') triggerSantaFlight();
+        else if (k === 'x') toggleChristmasTree();
         else if (k === 'm') toggleAudio();
         else if (k === 'b' || k === 'h') toggleMenu();
     });
@@ -727,6 +766,8 @@
             }
             if (properties.shooting_stars) shooting_stars_enabled = !!properties.shooting_stars.value;
             if (properties.owl_silhouette) owl_enabled = !!properties.owl_silhouette.value;
+            if (properties.show_christmas_tree) show_christmas_tree = !!properties.show_christmas_tree.value;
+            if (properties.show_santa) show_santa = !!properties.show_santa.value;
             if (properties.moon_phase) moon_phase_mode = properties.moon_phase.value;
             if (properties.audio_reactive_mode) {
                 const map = { off: 0, atmospheric: 1, spectrum: 2 };
@@ -801,6 +842,22 @@
     if (params.get('audioDemo') === '1') audio_demo_active = true;
     if (params.get('fireflies') === '0') show_fireflies = false;
     if (params.get('leaves') === '0') show_falling_leaves = false;
+    if (params.get('xmas') === '0') show_christmas_tree = false;
+    if (params.has('parallaxX')) {
+        const px = Math.max(-1, Math.min(1, parseFloat(params.get('parallaxX')) || 0));
+        parX = targetParX = px;
+    }
+    if (params.has('parallaxY')) {
+        const py = Math.max(-1, Math.min(1, parseFloat(params.get('parallaxY')) || 0));
+        parY = targetParY = py;
+    }
+    if (params.get('triggerSanta') === '1') {
+        santa_active = true;
+        santa_sx = -0.10; santa_ex = 1.10; santa_sy = 0.72; santa_ey = 0.77;
+        santa_px = 0.44; santa_py = 0.755; santa_dx = 1; santa_dy = 0.05;
+        santa_scale = 0.050; santa_alpha = 0.92; santa_dur = 22.0;
+        santa_start = performance.now() / 1000 - 9.8;
+    }
     if (params.get('hideUI') === '1') {
         const sb = document.getElementById('sound-banner');
         const qa = document.getElementById('quick-actions');
@@ -977,6 +1034,25 @@
             next_owl_ambient = currentTime + (30 + Math.random() * 30);
         }
 
+        // 6B. Distant Flying Santa Sleigh Lifecycle
+        if (santa_active) {
+            const se = currentTime - santa_start;
+            const nt = se / Math.max(0.01, santa_dur);
+            if (nt >= 1.0) {
+                santa_active = false; santa_alpha = 0;
+            } else if (params.get('triggerSanta') !== '1') {
+                santa_px = santa_sx + (santa_ex - santa_sx) * nt;
+                santa_py = santa_sy + (santa_ey - santa_sy) * nt + Math.sin(nt * Math.PI) * 0.045;
+                santa_alpha = nt < 0.08 ? nt / 0.08 : (nt > 0.92 ? (1.0 - nt) / 0.08 : 1.0);
+                santa_phase = (se * 7.5) % 4.0;
+            } else {
+                santa_phase = (se * 7.5) % 4.0;
+            }
+        } else {
+            santa_alpha = 0;
+            if (show_santa && current_rain_heavy < 0.40 && currentTime >= next_santa_flight) triggerSantaFlight();
+        }
+
         // 7. Ambient Audio Mixing
         if (soundEnabled && audioCtx && gainTorch) {
             const na = audioCtx.currentTime;
@@ -999,11 +1075,13 @@
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, assets.cloudTex);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, assets.moonTex);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, assets.mountainTex);
+        gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, assets.santaTex);
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, assets.audioTex);
 
         gl.uniform1i(uSky.u_cloud_tex, 0);
         gl.uniform1i(uSky.u_moon_tex, 1);
         gl.uniform1i(uSky.u_mountain_tex, 2);
+        gl.uniform1i(uSky.u_santa_tex, 4);
         gl.uniform1i(uSky.u_audio_tex, 5);
         gl.uniform2f(uSky.u_resolution, fboScene.w, fboScene.h);
         gl.uniform1f(uSky.u_time, elapsed);
@@ -1030,10 +1108,13 @@
         gl.uniform4f(uSky.u_owl_data, owl_px, owl_py, owl_scale, owl_alpha);
         gl.uniform2f(uSky.u_owl_dir, owl_dx, owl_dy);
         gl.uniform1f(uSky.u_owl_wing_phase, owl_wing);
+        gl.uniform4f(uSky.u_santa_data, santa_px, santa_py, santa_scale, santa_alpha);
+        gl.uniform2f(uSky.u_santa_dir, santa_dx, santa_dy);
+        gl.uniform1f(uSky.u_santa_phase, santa_phase);
         gl.uniform2f(uSky.u_parallax, parX, parY);
         drawFullscreen();
 
-        // ---------------- PASS 2: WATER REFLECTIONS, FX, FOREGROUND, TORCH ----------------
+        // ---------------- PASS 2: WATER REFLECTIONS, FX, FOREGROUND, XMAS TREE, TORCH ----------------
         gl.bindFramebuffer(gl.FRAMEBUFFER, fboMain.fb);
         gl.viewport(0, 0, fboMain.w, fboMain.h);
         gl.useProgram(progComp);
@@ -1044,6 +1125,8 @@
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, assets.leftFg.dataTex);
         gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, assets.rightFg.albedoTex);
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, assets.rightFg.dataTex);
+        gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.albedoTex);
+        gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.dataTex);
 
         gl.uniform1i(uComp.u_scene_tex, 0);
         gl.uniform1i(uComp.u_cloud_tex, 1);
@@ -1051,6 +1134,8 @@
         gl.uniform1i(uComp.u_fg_left_data, 3);
         gl.uniform1i(uComp.u_fg_right_albedo, 4);
         gl.uniform1i(uComp.u_fg_right_data, 5);
+        gl.uniform1i(uComp.u_xmas_albedo, 6);
+        gl.uniform1i(uComp.u_xmas_data, 7);
         gl.uniform2f(uComp.u_resolution, fboMain.w, fboMain.h);
         gl.uniform1f(uComp.u_time, elapsed);
         gl.uniform1f(uComp.u_hdr_scale, hdrScale);
@@ -1064,6 +1149,7 @@
         gl.uniform1f(uComp.u_storm_purple_torch, storm_purple_torch ? 1.0 : 0.0);
         gl.uniform1f(uComp.u_show_fireflies, show_fireflies ? 1.0 : 0.0);
         gl.uniform1f(uComp.u_show_leaves, show_falling_leaves ? 1.0 : 0.0);
+        gl.uniform1f(uComp.u_show_christmas_tree, show_christmas_tree ? 1.0 : 0.0);
         gl.uniform1i(uComp.u_audio_mode, audio_reactive_mode);
         gl.uniform1f(uComp.u_audio_bass, audioBass);
         gl.uniform1f(uComp.u_audio_mid, audioMid);

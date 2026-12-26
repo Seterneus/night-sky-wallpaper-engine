@@ -18,7 +18,26 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 
 ---
 
-## ✨ What's New in v2.0 (Complete Visual Evolution)
+## ✨ What's New in v2.1 (Christmas & Visual Refinement Update)
+
+* **🎄 Photorealistic Christmas Tree with Glowing Lanterns & Lights** *(toggleable via `[X]` or Wallpaper Engine)*:
+  * Matted nocturnal alpine spruce placed on the right rocky shore, swaying gently with wind and lightly dusted with snow during winter snowfall.
+  * Real-time GLSL animated swaying warm golden **hanging lanterns**, twinkling multi-colored **holiday fairy lights** (gold, ruby red, emerald, warm white, ice blue), radiant **golden star topper**, branch glow, and shimmering colorful **lake reflections**.
+* **🎅 Distant Flying Santa Sleigh & Reindeer** *(toggleable via Wallpaper Engine, instant trigger `[C]`)*:
+  * Animated 4-frame galloping reindeer team pulling Santa's vintage sleigh across the far sky every 45–85s, complete with Rudolph's tiny red pinpoint nose, sleigh lantern, and a fading curved **golden stardust trail**.
+* **🖱️ Seamless Full-Overscan Mouse Depth Parallax**:
+  * Expanded offscreen forest & rocky shoreline bleed margins on both left and right edges, plus horizontally periodic `gl.REPEAT` distant mountains — zero empty edge gaps or flat clamping shelves at extreme mouse angles.
+* **🌕 Natural Moon, High Soft Clouds & Distant Horizon**:
+  * Removed the circular 22° moon halo ring and circular cloud cutout for a pure, smooth natural radial lunar glow.
+  * Raised clouds gracefully into the upper sky (`y = 0.68–0.96`) and lowered the distant alpine mountain horizon across the wide lake.
+* **🌊 Silky Organic Perspective Lake Water**:
+  * Phase-warped multi-directional analytical ripples replacing coarse noise patches, with smooth Fresnel reflections, warm torch reflection, shimmering moonlight path, and Christmas lantern reflections.
+* **❄️ Refined Winter Snow**:
+  * Warm cozy golden-orange torch stays warm during snowfall (Void-Purple surge triggers exclusively during heavy thunderstorms); subtle snow dusting rests naturally on upward-facing pine bough tops and rock crests.
+
+---
+
+## ✨ Key Features (v2.0 Architecture)
 
 * **🎬 Multi-Pass HDR WebGL 2.0 Pipeline (`js/textures.js`, `js/shaders.js`, `js/engine.js`)**:
   * Dedicated HDR scene pass, perspective lake & foreground composite pass, half/quarter-res separable Gaussian bloom, **ACES Filmic tone mapping**, subtle vignette, and anti-banding micro-dither.
@@ -68,6 +87,8 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 | **`Q`** | Cycle **Render Quality** (Balanced → High → Ultra) |
 | **`S`** | Trigger instant **Shooting Star** |
 | **`O`** | Trigger instant **Flying Owl** |
+| **`C`** | Trigger instant **Santa Sleigh & Reindeer** |
+| **`X`** | Toggle **Christmas Tree & Lanterns** |
 | **`M`** | **Mute / Unmute** Nature Audio |
 | **`B` / `H`** | Toggle Onscreen Controls Panel |
 

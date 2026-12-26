@@ -2,7 +2,7 @@
   "file": "index.html",
   "preview": "preview.gif",
   "title": "Night Sky - Aurora Borealis & Mountain Lake",
-  "description": "A cinematic, real-time multi-pass WebGL 2.0 night mountain lake with volumetric moonlit clouds, tall procedural Aurora Borealis curtains, 4-layer 3D-shaded alpine peaks, perspective water reflections, normal-mapped swaying foreground trees & shoreline, dynamic weather (Clear, Breeze, Light Rain, Thunderstorm, Snow, Fog), real-time Music Sync (Atmospheric & Aurora Sky Spectrum), lunar phases, fireflies, flying owl, shooting stars, and 16 real recorded nature soundscapes.",
+  "description": "A cinematic, real-time multi-pass WebGL 2.0 night mountain lake with high moonlit clouds, sweeping procedural Aurora Borealis curtains, 4-layer distant alpine peaks, silky perspective water reflections, normal-mapped swaying foreground trees & shoreline, seasonal Christmas Tree with animated glowing lanterns & fairy lights, distant flying Santa sleigh & reindeer, dynamic weather (Clear, Breeze, Light Rain, Thunderstorm, Snow, Fog), real-time Music Sync (Atmospheric & Aurora Sky Spectrum), lunar phases, fireflies, flying owl, shooting stars, and 16 real recorded nature soundscapes.",
   "type": "web",
   "visibility": "public",
   "tags": ["Nature", "Relaxing", "Fantasy", "Atmospheric"],
@@ -74,6 +74,18 @@
         ],
         "order": 6
       },
+      "show_christmas_tree": {
+        "text": "Christmas Tree with Lanterns & Lights",
+        "type": "bool",
+        "value": true,
+        "order": 7
+      },
+      "show_santa": {
+        "text": "Distant Flying Santa Sleigh",
+        "type": "bool",
+        "value": true,
+        "order": 8
+      },
       "audio_reactive_mode": {
         "text": "Music Sync Mode (Audio Reactive)",
         "type": "combo",
@@ -83,7 +95,7 @@
           {"label": "Aurora Sky Spectrum", "value": "spectrum"},
           {"label": "Off", "value": "off"}
         ],
-        "order": 7
+        "order": 9
       },
       "audio_sensitivity": {
         "text": "Music Sync Sensitivity",
@@ -93,7 +105,7 @@
         "max": 2.0,
         "precision": 2,
         "step": 0.05,
-        "order": 8
+        "order": 10
       },
       "quality_preset": {
         "text": "Render Quality Preset",
@@ -104,49 +116,49 @@
           {"label": "High (Balanced Sharpness)", "value": "high"},
           {"label": "Balanced (Best Performance)", "value": "balanced"}
         ],
-        "order": 9
+        "order": 11
       },
       "mouse_parallax": {
         "text": "Subtle Mouse Depth Parallax",
         "type": "bool",
         "value": true,
-        "order": 10
+        "order": 12
       },
       "storm_purple_torch": {
-        "text": "Void-Purple Torch Surge in Storms",
+        "text": "Void-Purple Torch Surge in Thunderstorms",
         "type": "bool",
         "value": true,
-        "order": 11
+        "order": 13
       },
       "show_fireflies": {
         "text": "Bioluminescent Fireflies",
         "type": "bool",
         "value": true,
-        "order": 12
+        "order": 14
       },
       "show_falling_leaves": {
         "text": "Falling Autumn Leaves",
         "type": "bool",
         "value": true,
-        "order": 13
+        "order": 15
       },
       "shooting_stars": {
         "text": "Autonomous Shooting Stars (7-25s)",
         "type": "bool",
         "value": true,
-        "order": 14
+        "order": 16
       },
       "owl_silhouette": {
         "text": "Flying Owl Silhouette (Wildlife)",
         "type": "bool",
         "value": true,
-        "order": 15
+        "order": 17
       },
       "sound_enabled": {
         "text": "Nature Audio & Ambiance",
         "type": "bool",
         "value": true,
-        "order": 16
+        "order": 18
       }
     }
   }
