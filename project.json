@@ -1,12 +1,14 @@
 {
   "file": "index.html",
+  "preview": "preview.gif",
   "title": "Night Sky - Aurora Borealis & Mountain Lake",
-  "description": "A photorealistic, relaxing night mountain lake with dynamic atmospheric weather, silky moonlight, 100% real nature sounds, procedural aurora borealis, stars, and occasional flying owl silhouettes.",
+  "description": "A cinematic, real-time multi-pass WebGL 2.0 night mountain lake with volumetric moonlit clouds, tall procedural Aurora Borealis curtains, 4-layer 3D-shaded alpine peaks, perspective water reflections, normal-mapped swaying foreground trees & shoreline, dynamic weather (Clear, Breeze, Light Rain, Thunderstorm, Snow, Fog), real-time Music Sync (Atmospheric & Aurora Sky Spectrum), lunar phases, fireflies, flying owl, shooting stars, and 16 real recorded nature soundscapes.",
   "type": "web",
   "visibility": "public",
   "tags": ["Nature", "Relaxing", "Fantasy", "Atmospheric"],
   "contentrating": "Everyone",
   "general": {
+    "supportsaudioprocessing": true,
     "properties": {
       "show_ui_buttons": {
         "text": "Show Onscreen Control Buttons",
@@ -40,43 +42,111 @@
         "type": "combo",
         "value": "auto",
         "options": [
-          {"label": "Auto Bloom (80-150s, 45s bloom at 70%)", "value": "auto"},
+          {"label": "Auto Bloom (80-150s, 45s bloom)", "value": "auto"},
           {"label": "Off (0%)", "value": "off"},
           {"label": "Soft (30%)", "value": "soft"},
-          {"label": "Moderate (50%)", "value": "moderate"},
-          {"label": "Bright (70%)", "value": "bright"}
+          {"label": "Moderate (55%)", "value": "moderate"},
+          {"label": "Bright (85%)", "value": "bright"}
         ],
         "order": 4
       },
       "aurora_color": {
         "text": "Aurora Color Palette",
         "type": "combo",
-        "value": "random",
+        "value": "emerald",
         "options": [
+          {"label": "Emerald Green (Classic)", "value": "emerald"},
           {"label": "Random Color Each Bloom", "value": "random"},
-          {"label": "Emerald Green", "value": "emerald"},
           {"label": "Purple / Violet", "value": "purple"},
           {"label": "Arctic Cyan", "value": "cyan"}
         ],
         "order": 5
       },
+      "moon_phase": {
+        "text": "Moon Phase",
+        "type": "combo",
+        "value": "full",
+        "options": [
+          {"label": "Full Moon (Cinematic)", "value": "full"},
+          {"label": "Crescent Moon", "value": "crescent"},
+          {"label": "Gibbous Moon", "value": "gibbous"},
+          {"label": "Real-Time Astronomical Phase", "value": "realtime"}
+        ],
+        "order": 6
+      },
+      "audio_reactive_mode": {
+        "text": "Music Sync Mode (Audio Reactive)",
+        "type": "combo",
+        "value": "atmospheric",
+        "options": [
+          {"label": "Atmospheric Sync (Bass/Mid/High)", "value": "atmospheric"},
+          {"label": "Aurora Sky Spectrum", "value": "spectrum"},
+          {"label": "Off", "value": "off"}
+        ],
+        "order": 7
+      },
+      "audio_sensitivity": {
+        "text": "Music Sync Sensitivity",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 2.0,
+        "precision": 2,
+        "step": 0.05,
+        "order": 8
+      },
+      "quality_preset": {
+        "text": "Render Quality Preset",
+        "type": "combo",
+        "value": "ultra",
+        "options": [
+          {"label": "Ultra (Full Res + Multi-Pass Bloom)", "value": "ultra"},
+          {"label": "High (Balanced Sharpness)", "value": "high"},
+          {"label": "Balanced (Best Performance)", "value": "balanced"}
+        ],
+        "order": 9
+      },
+      "mouse_parallax": {
+        "text": "Subtle Mouse Depth Parallax",
+        "type": "bool",
+        "value": true,
+        "order": 10
+      },
+      "storm_purple_torch": {
+        "text": "Void-Purple Torch Surge in Storms",
+        "type": "bool",
+        "value": true,
+        "order": 11
+      },
+      "show_fireflies": {
+        "text": "Bioluminescent Fireflies",
+        "type": "bool",
+        "value": true,
+        "order": 12
+      },
+      "show_falling_leaves": {
+        "text": "Falling Autumn Leaves",
+        "type": "bool",
+        "value": true,
+        "order": 13
+      },
       "shooting_stars": {
         "text": "Autonomous Shooting Stars (7-25s)",
         "type": "bool",
         "value": true,
-        "order": 6
+        "order": 14
       },
       "owl_silhouette": {
         "text": "Flying Owl Silhouette (Wildlife)",
         "type": "bool",
         "value": true,
-        "order": 7
+        "order": 15
       },
       "sound_enabled": {
         "text": "Nature Audio & Ambiance",
         "type": "bool",
         "value": true,
-        "order": 8
+        "order": 16
       }
     }
   }

@@ -1,59 +1,57 @@
-# 🌌 Night Sky — Aurora Borealis & Mountain Lake
-### Standalone GPU Real-Time Wallpaper Engine Application & Live Web Demo
+# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.0)
+### Cinematic Multi-Pass WebGL 2.0 Wallpaper Engine Experience & Live Web Demo
 
 [![Live Web Demo](https://img.shields.io/badge/🌐%20Live%20Demo-Run%20in%20Browser-success?style=for-the-badge&logo=googlechrome&logoColor=white)](https://seterneus.github.io/night-sky-wallpaper-engine/)
-[![Download .EXE](https://img.shields.io/badge/⬇%EF%B8%8F%20Download-wallpaper__app.exe%20(Direct)-blue?style=for-the-badge&logo=windows)](https://github.com/Seterneus/night-sky-wallpaper-engine/releases/download/v1.0.0/wallpaper_app.exe)
-[![Release](https://img.shields.io/github/v/release/Seterneus/night-sky-wallpaper-engine?style=for-the-badge&color=purple)](https://github.com/Seterneus/night-sky-wallpaper-engine/releases/latest)
+[![Steam Workshop](https://img.shields.io/badge/Steam%20Workshop-Subscribe-1b2838?style=for-the-badge&logo=steam&logoColor=white)](https://steamcommunity.com/sharedfiles/filedetails/?id=3783228836)
 [![License: Proprietary](https://img.shields.io/badge/License-All%20Rights%20Reserved-red.svg)](LICENSE)
 
 ![Wallpaper Preview](preview.jpg)
 
-A photorealistic, relaxing, and real-time GPU-rendered night mountain lake wallpaper. Features dynamic atmospheric weather, silky moonlight water reflections, procedural multi-octave Aurora Borealis, autonomous shooting stars, bioluminescent fireflies, an articulated flying owl silhouette, and 100% real recorded nature audio.
+A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wallpaper Engine and web browsers. v2.0 brings a complete visual evolution — featuring sculpted volumetric moonlit clouds, tall sweeping Aurora Borealis curtains, 4-layer 3D-shaded mountain ranges separated by misty valley depth, perspective-correct lake reflections, normal-mapped swaying foreground evergreens and rocky shores lit by a live flickering torch, real-time **Music Sync**, astronomical **Moon Phases**, dynamic weather cycles, wildlife, and 16 authentic recorded nature soundscapes.
 
 ---
 
-## 🌐 Instant Live Web Demo (Any Browser & Mobile)
+## 🌐 Instant Live Web Demo
 
-**Experience the live GPU-rendered wallpaper directly in your browser without installing anything:**  
 👉 **[Launch Live Web Demo (GitHub Pages)](https://seterneus.github.io/night-sky-wallpaper-engine/)**  
-*(Works on Windows, macOS, Linux, iPhone, iPad, and Android)*
+*(Works on Windows, macOS, Linux, iPhone, iPad, and Android — zero external dependencies)*
 
 ---
 
-## 🚀 Desktop Installation (Wallpaper Engine & Windows)
+## ✨ What's New in v2.0 (Complete Visual Evolution)
 
-1. **[Click here to Download wallpaper_app.exe](https://github.com/Seterneus/night-sky-wallpaper-engine/releases/download/v1.0.0/wallpaper_app.exe)** (Standalone `.exe`, ~61 MB).
-2. **Standalone**: Simply double-click `wallpaper_app.exe` to run immediately on any Windows PC.
-3. **Wallpaper Engine**: Open Wallpaper Engine $\rightarrow$ **Open Wallpaper** $\rightarrow$ **Open from File** $\rightarrow$ Select `wallpaper_app.exe` (or `project.json`).
+* **🎬 Multi-Pass HDR WebGL 2.0 Pipeline (`js/textures.js`, `js/shaders.js`, `js/engine.js`)**:
+  * Dedicated HDR scene pass, perspective lake & foreground composite pass, half/quarter-res separable Gaussian bloom, **ACES Filmic tone mapping**, subtle vignette, and anti-banding micro-dither.
+  * Safe `RGBA16F` half-float detection with automatic `RGBA8` fallback for maximum GPU compatibility.
+  * **Quality Presets** (*Ultra*, *High*, *Balanced*) and Wallpaper Engine FPS limiter support (`applyGeneralProperties`).
+* **🌌 Volumetric Sky, Aurora & Lunar Atmosphere**:
+  * Procedural **Full / Crescent / Gibbous / Real-Time Astronomical Moon** with cratered basaltic maria basins, delicate **22° circular lunar halo**, and seamless phase masking.
+  * Sweeping vertical **Aurora Borealis curtains** rendered *behind* domain-warped, light-marched stratocumulus clouds with silver-lined moonlit rims and subtle aurora underglow.
+  * Multi-layer twinkling starfield with a 4-point diffraction hero star and autonomous shooting stars.
+* **🏔️ 4-Layer 3D-Shaded Alpine Peaks**:
+  * Pre-baked asymmetric 2048px alpine heightfields with smooth broad slope normals, diagonal rocky ridge relief, dynamic snow accumulation, and steel-blue valley mist separation.
+* **🌊 Perspective-Correct Lake Reflections**:
+  * Multi-scale scrolling wind wavelets, microfacet specular moonlight sparkle path, emerald/violet aurora water reflection pool, warm torch water reflection, and flat perspective-foreshortened raindrop ripple rings.
+* **🌲 Normal-Mapped, Wind-Animated Foreground**:
+  * Procedural high-resolution left and right rocky peninsulas with jagged shore ledges, boulders, wild grass tufts, reeds, bushes, and 4 organic multi-tiered evergreen spruces.
+  * GPU wind sway driven by per-pixel sway masks, warm flickering orange torch point lighting (optional **Void-Purple Torch Surge** in storms/snow), cool moonlight rim lighting, and dynamic snow dusting.
+* **🎵 Real-Time Music Sync (Wallpaper Engine Audio Listener)**:
+  * **Atmospheric Sync**: Bass breathes into aurora curtains & lake shimmer, mids warm the torch & embers, highs sparkle stars & fireflies.
+  * **Aurora Sky Spectrum**: Smoothed 64-band FFT flows organically across the Northern Lights curtains and reflects on the lake.
+  * Configurable **Sensitivity slider** and a built-in **Music Sync Demo** button for previewing in regular browsers.
+* **🖱️ Subtle Mouse Depth Parallax**:
+  * Smoothly damped toggleable depth shift between sky/aurora, mountain layers, water, and foreground shores.
 
 ---
 
-## 🌟 Key Features
+## ⛅ Preserved Dynamic Systems
 
-* **⚡ Real-Time GPU Shader Engine**: Full custom WebGL / GLSL shader pipeline rendering procedurally with VSync locked to your screen's native refresh rate (60Hz / 120Hz / 144Hz / 240Hz). Ultra-low CPU & GPU footprint.
-* **⛅ Dynamic Atmospheric Weather Cycles**:
-  * **Auto-Cycles** randomly every **180–250 seconds** with **10-second cinematic smooth crossfades**.
-  * **6 Weather States**: *Clear Starry Night*, *Gentle Mountain Breeze*, *Light Rain & Drizzle*, *Thunderstorm & Lightning*, *Winter Snowfall*, and *Lake Mist & Fog*.
-* **🌌 Dynamic Aurora Borealis**:
-  * Procedural multi-layer ribbon curtain simulation.
-  * **Auto-Bloom Scheduler** (every 80–150s for 45s at 70% brightness).
-  * **+50% Higher Bloom Chance** during snowfall.
-  * **3 Color Palettes**: *Emerald Green*, *Purple / Violet*, and *Arctic Cyan*.
-* **🔮 Ethereal Void Purple Torch Surge**:
-  * Natural warm golden campfire during fair weather.
-  * Magically surges into an **Ethereal Void Purple Flame** with ultraviolet core and +240% illumination radius during severe storms and snow.
-* **✨ Bioluminescent Fireflies**:
-  * **12 Fireflies Total**: 4 paired circling couples (Golden-Yellow + Emerald-Green orbiting each other over the lake) + 4 solitary fireflies hovering near the torch, evergreen tree, and shore knoll with real-time water reflections.
-* **🦉 Articulated Flying Owl Silhouette**:
-  * Side-profile nocturnal owl with realistic 3-beat wing flaps and gliding motion skimming low above the mountain lake.
-  * Synchronized distant owl calls.
-* **🌠 Autonomous Meteors (Shooting Stars)**:
-  * Periodic shooting stars (7–25s) with fading ionization trails.
-* **🔊 High-Fidelity Nature Audio Engine**:
-  * Multi-track layered audio: crackling campfire, lake water lap, alpine wind, gentle rain, heavy storm, snow crunch, crickets, 3 real thunder claps, and 5 authentic owl calls.
-* **🕐 Minimalist Clock & Customization**:
-  * High-DPI clock and date display in top-right corner.
-  * Full controls & hotkeys support.
+* **6 Weather States + Auto Cycle (180–250s, 10s smooth crossfades)**: *Clear Starry Night*, *Gentle Mountain Breeze*, *Light Rain & Drizzle*, *Thunderstorm & Lightning*, *Winter Snowfall*, and *Lake Mist & Fog*.
+* **Bioluminescent Fireflies**: 12 fireflies (4 orbiting golden/emerald pairs + 4 solitary shoreline fireflies) with lake reflections *(toggleable)*.
+* **Articulated Flying Owl Silhouette**: Periodic nocturnal flights with realistic flap-glide cycles and distant owl calls *(toggleable)*.
+* **Falling Autumn Leaves & Shooting Stars**: Toggleable organic ambient events.
+* **16 Real Recorded Nature Audio Tracks**: Layered campfire crackle, lake water lap, alpine wind, light rain, heavy storm, snow, crickets, 3 thunder claps, and 5 owl calls.
+* **Minimalist High-DPI Clock & Date**: Crisp top-right display *(toggleable)*.
 
 ---
 
@@ -61,26 +59,34 @@ A photorealistic, relaxing, and real-time GPU-rendered night mountain lake wallp
 
 | Key | Action |
 | :---: | :--- |
-| **`1`** | Set Weather: **Clear Starry Night** |
-| **`2`** | Set Weather: **Gentle Mountain Breeze** |
-| **`3`** | Set Weather: **Light Rain & Drizzle** |
-| **`4`** | Set Weather: **Thunderstorm & Lightning** |
-| **`5`** | Set Weather: **Winter Snowfall** |
-| **`6`** | Set Weather: **Lake Mist & Fog** |
+| **`1` – `6`** | Select Weather: Clear / Breeze / Light Rain / Storm / Snow / Fog |
 | **`A` / Space** | Toggle **Auto Weather Cycle** (180–250s) |
-| **`T`** | Cycle **Aurora Intensity** (Off $\rightarrow$ Soft $\rightarrow$ Moderate $\rightarrow$ Bright $\rightarrow$ Auto Bloom) |
-| **`N`** | Cycle **Aurora Color Palette** (Emerald $\rightarrow$ Purple $\rightarrow$ Arctic Cyan) |
+| **`T`** | Cycle **Aurora Intensity** (Off → Soft → Moderate → Bright → Auto Bloom) |
+| **`N`** | Cycle **Aurora Color Palette** (Emerald → Purple/Violet → Arctic Cyan) |
+| **`P`** | Cycle **Moon Phase** (Full → Crescent → Gibbous → Real-Time) |
+| **`V`** | Cycle **Music Sync Mode** (Off → Atmospheric → Sky Spectrum) |
+| **`Q`** | Cycle **Render Quality** (Balanced → High → Ultra) |
 | **`S`** | Trigger instant **Shooting Star** |
 | **`O`** | Trigger instant **Flying Owl** |
-| **`M`** | **Mute / Unmute** Audio |
-| **`B` / `H`** | Toggle Onscreen Pill Buttons visibility |
-| **`ESC`** | Exit Application |
+| **`M`** | **Mute / Unmute** Nature Audio |
+| **`B` / `H`** | Toggle Onscreen Controls Panel |
 
 ---
 
-## 🛡️ Copyright, Ownership & Anti-Theft Notice
+## ⚙️ Wallpaper Engine Properties
+
+All options are exposed natively in Wallpaper Engine:
+* Show Onscreen Control Buttons & Show Clock/Date
+* Weather Atmosphere (`auto`, `clear`, `breeze`, `light_rain`, `heavy_rain`, `snow`, `fog`)
+* Aurora Borealis Mode & Color Palette
+* Moon Phase (`full`, `crescent`, `gibbous`, `realtime`)
+* Music Sync Mode (`atmospheric`, `spectrum`, `off`) & Sensitivity (`0.0–2.0`)
+* Render Quality Preset (`ultra`, `high`, `balanced`)
+* Mouse Depth Parallax, Void-Purple Torch Surge, Bioluminescent Fireflies, Falling Leaves, Shooting Stars, Flying Owl, and Nature Audio toggles
+
+---
+
+## 🛡️ Copyright & License
 
 Copyright &copy; 2026 **Samandar Abdullaev Sobirovich**. All Rights Reserved.  
-* All source code, shaders, artwork, audio recordings, algorithms, and HTML5 web files are the **exclusive proprietary intellectual property of Samandar Abdullaev Sobirovich**.
-* **Strictly Prohibited**: Stealing, copying, cloning, scraping, unauthorized modifications, reverse engineering, redistribution, and commercial resale are strictly forbidden and protected under international copyright law.
-* For licensing inquiries or commercial use, contact the author. Full terms in [LICENSE](LICENSE).
+See [LICENSE](LICENSE) for full terms.
