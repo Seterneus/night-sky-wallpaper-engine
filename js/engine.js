@@ -123,12 +123,12 @@
         'u_aurora_amt', 'u_aurora_color_mode',
         'u_storm_purple_torch', 'u_show_fireflies', 'u_show_leaves', 'u_show_christmas_tree',
         'u_audio_mode', 'u_audio_bass', 'u_audio_mid', 'u_audio_high',
-        'u_lightning', 'u_lightning_pos', 'u_parallax', 'u_left_torch_uv'
+        'u_lightning', 'u_lightning_pos', 'u_parallax', 'u_left_torch_uv', 'u_transition_blur'
     ]);
 
     const uBloom = getUniforms(progBloom, ['u_tex', 'u_hdr_scale', 'u_threshold']);
     const uBlur  = getUniforms(progBlur, ['u_tex', 'u_dir']);
-    const uFinal = getUniforms(progFinal, ['u_main_tex', 'u_bloom_a', 'u_bloom_b', 'u_cloud_tex', 'u_hdr_scale', 'u_bloom_strength']);
+    const uFinal = getUniforms(progFinal, ['u_main_tex', 'u_bloom_a', 'u_bloom_b', 'u_cloud_tex', 'u_hdr_scale', 'u_bloom_strength', 'u_transition_blur']);
 
     // ------------------------------------------------------------------------
     // Safe HDR Half-Float FBO Detection (with seamless RGBA8 fallback)
@@ -226,14 +226,15 @@
     resize(true);
 
     // ------------------------------------------------------------------------
-    // Simulation State (all existing v1 features preserved!)
+    // Simulation State (Default Theme: Winter Snowfall + Arctic Cyan + Bright!)
     // ------------------------------------------------------------------------
-    let current_weather_mode = 6; // Auto cycle
-    let auto_weather_preset = 0;  // Opens on serene Clear Starry Night matching Image 2!
+    let current_weather_mode = 4; // Winter Snowfall default
+    let auto_weather_preset = 4;
     let auto_weather_next_switch = performance.now() / 1000 + (180 + Math.random() * 70);
 
-    let current_aurora_intensity_level = 4; // Auto Bloom (opens IN full bloom!)
-    let current_aurora_color_mode = 0;      // Emerald (Image 2 signature!)
+    let current_aurora_intensity_level = 3; // Bright (85%) continuous aurora default
+    let current_aurora_color_mode = 2;      // Arctic Cyan default
+    let aurora_color_setting = 'cyan';      // 'emerald' | 'purple' | 'cyan' | 'random'
 
     // New user-configurable toggles & modes
     let moon_phase_mode = 'full';     // full | crescent | gibbous | realtime
@@ -248,11 +249,13 @@
     let owl_enabled = true;
     let show_christmas_tree = true;
     let show_santa = true;
+    let christmas_sounds_enabled = true;
     let targetFps = 0; // 0 = uncapped (native VSync)
 
-    // Smooth crossfaded weather state
-    let target_rain_light = 0, target_rain_heavy = 0, target_snow = 0, target_wind = 0, target_fog = 0, target_aurora = 0.85;
-    let current_rain_light = 0, current_rain_heavy = 0, current_snow = 0, current_wind = 0, current_fog = 0, current_aurora = 0.85;
+    // Smooth crossfaded weather state (starts squarely in Winter Snowfall)
+    let target_rain_light = 0, target_rain_heavy = 0, target_snow = 1.0, target_wind = 0.35, target_fog = 0.08, target_aurora = 0.85;
+    let current_rain_light = 0, current_rain_heavy = 0, current_snow = 1.0, current_wind = 0.35, current_fog = 0.08, current_aurora = 0.85;
+    let transition_blur = 0.0;
 
     // Start aurora in middle of a full bloom so landing frame always showcases Image 2 beauty
     let aurora_bloom_start = performance.now() / 1000 - 15.0;
@@ -407,6 +410,7 @@
         santa_dy = (santa_ey - santa_sy) / d;
         santa_px = santa_sx; santa_py = santa_sy; santa_alpha = 0; santa_phase = 0;
         next_santa_flight = performance.now() / 1000 + santa_dur + (45 + Math.random() * 40);
+        playSleighBells(santa_dur);
     }
 
     // ------------------------------------------------------------------------
@@ -471,11 +475,12 @@
     }
 
     // ------------------------------------------------------------------------
-    // Authentic 16-Track Nature Audio Engine (Preserved verbatim!)
+    // Authentic Nature + Real Recorded Christmas Audio Engine
     // ------------------------------------------------------------------------
     let audioCtx = null;
     let soundEnabled = false;
-    let gainMaster, gainTorch, gainWater, gainWind, gainRainL, gainRainH, gainSnow, gainCrickets;
+    let gainMaster, gainTorch, gainWater, gainWind, gainRainL, gainRainH, gainSnow, gainCrickets, gainXmasBox;
+    let next_xmas_chime_time = performance.now() / 1000 + (35 + Math.random() * 30);
     const audioBuffers = {};
     const audioFiles = {
         torch: 'assets/audio/torch.ogg',
@@ -492,12 +497,16 @@
         owl_2: 'assets/audio/owl_2.ogg',
         owl_3: 'assets/audio/owl_3.ogg',
         owl_4: 'assets/audio/owl_4.ogg',
-        owl_5: 'assets/audio/owl_5.ogg'
+        owl_5: 'assets/audio/owl_5.ogg',
+        sleigh_bells: 'assets/audio/sleigh_bells.wav',
+        xmas_box: 'assets/audio/christmas_music_box.ogg',
+        xmas_chimes: 'assets/audio/christmas_chimes.ogg'
     };
 
     async function loadAudioFile(key, url) {
         try {
             const resp = await fetch(url);
+            if (!resp.ok) return;
             const buf = await resp.arrayBuffer();
             audioBuffers[key] = await audioCtx.decodeAudioData(buf);
         } catch (e) {
@@ -527,6 +536,7 @@
         gainRainH    = audioCtx.createGain(); gainRainH.gain.setValueAtTime(0.0, audioCtx.currentTime); gainRainH.connect(gainMaster);
         gainSnow     = audioCtx.createGain(); gainSnow.gain.setValueAtTime(0.0, audioCtx.currentTime); gainSnow.connect(gainMaster);
         gainCrickets = audioCtx.createGain(); gainCrickets.gain.setValueAtTime(0.22, audioCtx.currentTime); gainCrickets.connect(gainMaster);
+        gainXmasBox  = audioCtx.createGain(); gainXmasBox.gain.setValueAtTime(christmas_sounds_enabled ? 0.16 : 0.0, audioCtx.currentTime); gainXmasBox.connect(gainMaster);
 
         await Promise.all(Object.entries(audioFiles).map(([k, u]) => loadAudioFile(k, u)));
         createLoop(audioBuffers.torch, gainTorch);
@@ -536,6 +546,37 @@
         createLoop(audioBuffers.rain_h, gainRainH);
         createLoop(audioBuffers.snow, gainSnow);
         createLoop(audioBuffers.crickets, gainCrickets);
+        createLoop(audioBuffers.xmas_box, gainXmasBox);
+    }
+
+    function playSleighBells(dur) {
+        if (!soundEnabled || !christmas_sounds_enabled || !audioCtx) return;
+        const buf = audioBuffers.sleigh_bells;
+        if (!buf) return;
+        const now = audioCtx.currentTime;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const playDur = Math.min(dur || buf.duration, Math.max(4.0, buf.duration));
+        src.loop = playDur > buf.duration;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.28, now + Math.min(1.5, playDur * 0.25));
+        g.gain.setValueAtTime(0.28, Math.max(now + 1.5, now + playDur - 2.0));
+        g.gain.linearRampToValueAtTime(0.0001, now + playDur);
+        src.connect(g); g.connect(gainMaster);
+        src.start(now);
+        src.stop(now + playDur + 0.05);
+    }
+
+    function playChristmasChimes() {
+        if (!soundEnabled || !christmas_sounds_enabled || !audioCtx) return;
+        const buf = audioBuffers.xmas_chimes;
+        if (!buf) return;
+        const src = audioCtx.createBufferSource();
+        src.buffer = buf;
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+        src.connect(g); g.connect(gainMaster); src.start();
     }
 
     function playRealThunder(v) {
@@ -646,10 +687,24 @@
         if (elQ) elQ.innerText = `Quality: ${qLabels[qualityPreset]} [Q]`;
         const elTree = document.getElementById('btn-xmas-tree');
         if (elTree) elTree.classList.toggle('active', show_christmas_tree);
+        const elXAudio = document.getElementById('btn-xmas-audio');
+        if (elXAudio) elXAudio.classList.toggle('active', christmas_sounds_enabled);
+        for (let i = 0; i <= 6; i++) {
+            const elW = document.getElementById(`btn-w${i}`);
+            if (elW) elW.classList.toggle('active', i === current_weather_mode);
+        }
     }
 
     function toggleChristmasTree() {
         show_christmas_tree = !show_christmas_tree;
+        refreshControlLabels();
+    }
+
+    function toggleChristmasSounds() {
+        christmas_sounds_enabled = !christmas_sounds_enabled;
+        if (gainXmasBox && audioCtx) {
+            gainXmasBox.gain.setTargetAtTime(christmas_sounds_enabled ? 0.16 : 0.0, audioCtx.currentTime, 0.25);
+        }
         refreshControlLabels();
     }
 
@@ -660,6 +715,7 @@
 
     function cycleAuroraColor() {
         current_aurora_color_mode = (current_aurora_color_mode + 1) % 3;
+        aurora_color_setting = ['emerald', 'purple', 'cyan'][current_aurora_color_mode];
         refreshControlLabels();
     }
 
@@ -707,6 +763,7 @@
     window.triggerOwlFlight = triggerOwlFlight;
     window.triggerSantaFlight = triggerSantaFlight;
     window.toggleChristmasTree = toggleChristmasTree;
+    window.toggleChristmasSounds = toggleChristmasSounds;
     window.toggleMenu = toggleMenu;
     window.toggleAudio = toggleAudio;
     window.startAudio = startAudio;
@@ -760,6 +817,7 @@
                 if (map[properties.aurora_intensity.value] !== undefined) current_aurora_intensity_level = map[properties.aurora_intensity.value];
             }
             if (properties.aurora_color) {
+                aurora_color_setting = properties.aurora_color.value;
                 const map = { emerald: 0, purple: 1, cyan: 2, random: 3 };
                 const v = map[properties.aurora_color.value];
                 if (v !== undefined) current_aurora_color_mode = (v === 3) ? Math.floor(Math.random() * 3) : v;
@@ -768,6 +826,12 @@
             if (properties.owl_silhouette) owl_enabled = !!properties.owl_silhouette.value;
             if (properties.show_christmas_tree) show_christmas_tree = !!properties.show_christmas_tree.value;
             if (properties.show_santa) show_santa = !!properties.show_santa.value;
+            if (properties.christmas_sounds !== undefined) {
+                christmas_sounds_enabled = !!properties.christmas_sounds.value;
+                if (gainXmasBox && audioCtx) {
+                    gainXmasBox.gain.setTargetAtTime(christmas_sounds_enabled ? 0.16 : 0.0, audioCtx.currentTime, 0.25);
+                }
+            }
             if (properties.moon_phase) moon_phase_mode = properties.moon_phase.value;
             if (properties.audio_reactive_mode) {
                 const map = { off: 0, atmospheric: 1, spectrum: 2 };
@@ -827,9 +891,13 @@
         }
     }
     if (params.has('auroraColor')) {
+        const ac = params.get('auroraColor');
         const cMap = { emerald: 0, purple: 1, cyan: 2 };
-        const cm = cMap[params.get('auroraColor')];
-        if (cm !== undefined) current_aurora_color_mode = cm;
+        const cm = cMap[ac];
+        if (cm !== undefined) {
+            current_aurora_color_mode = cm;
+            aurora_color_setting = ac;
+        }
     }
     if (params.has('moon')) {
         moon_phase_mode = params.get('moon');
@@ -857,6 +925,18 @@
         santa_px = 0.44; santa_py = 0.755; santa_dx = 1; santa_dy = 0.05;
         santa_scale = 0.050; santa_alpha = 0.92; santa_dur = 22.0;
         santa_start = performance.now() / 1000 - 9.8;
+    }
+    if (params.has('santaProgress')) {
+        const sp = Math.max(0.0, Math.min(1.0, parseFloat(params.get('santaProgress')) || 0.0));
+        santa_active = true;
+        santa_sx = -0.05; santa_ex = 1.05; santa_sy = 0.72; santa_ey = 0.77;
+        santa_px = -0.05 + sp * 1.10;
+        santa_py = 0.72 + sp * 0.05 + Math.sin(sp * Math.PI) * 0.045;
+        santa_dx = 1; santa_dy = 0.05;
+        santa_scale = 0.050;
+        santa_alpha = sp < 0.08 ? sp / 0.08 : (sp > 0.92 ? (1.0 - sp) / 0.08 : 0.95);
+        santa_dur = 22.0;
+        santa_start = performance.now() / 1000 - sp * 12.0;
     }
     if (params.get('hideUI') === '1') {
         const sb = document.getElementById('sound-banner');
@@ -966,7 +1046,9 @@
             const snowMult = current_snow > 0.25 ? 0.50 : 1.0;
             if (currentTime >= next_aurora_bloom && (currentTime - aurora_bloom_start) > 46.0) {
                 aurora_bloom_start = currentTime;
-                current_aurora_color_mode = Math.floor(Math.random() * 3);
+                if (aurora_color_setting === 'random') {
+                    current_aurora_color_mode = Math.floor(Math.random() * 3);
+                }
                 next_aurora_bloom = currentTime + 45.0 + (80 + Math.random() * 70) * snowMult;
             }
             const be = currentTime - aurora_bloom_start;
@@ -977,15 +1059,25 @@
             } else target_aurora = 0.0;
         }
 
-        // 3. Smooth 10s crossfades
-        const step = dt / 10.0;
-        const approach = (c, t) => c < t ? Math.min(t, c + step) : Math.max(t, c - step);
-        current_rain_light = approach(current_rain_light, target_rain_light);
-        current_rain_heavy = approach(current_rain_heavy, target_rain_heavy);
-        current_snow       = approach(current_snow, target_snow);
-        current_wind       = approach(current_wind, target_wind);
-        current_fog        = approach(current_fog, target_fog);
+        // 3. Smooth S-curve weather crossfades + dreamy optical transition blur breath
+        const max_delta = Math.max(
+            Math.abs(target_rain_light - current_rain_light),
+            Math.abs(target_rain_heavy - current_rain_heavy),
+            Math.abs(target_snow - current_snow),
+            Math.abs(target_wind - current_wind),
+            Math.abs(target_fog - current_fog)
+        );
+        const smooth_rate = 1.0 - Math.exp(-dt * 0.42);
+        const smooth_approach = (c, t) => Math.abs(t - c) < 0.002 ? t : c + (t - c) * smooth_rate;
+        current_rain_light = smooth_approach(current_rain_light, target_rain_light);
+        current_rain_heavy = smooth_approach(current_rain_heavy, target_rain_heavy);
+        current_snow       = smooth_approach(current_snow, target_snow);
+        current_wind       = smooth_approach(current_wind, target_wind);
+        current_fog        = smooth_approach(current_fog, target_fog);
         current_aurora    += (target_aurora - current_aurora) * Math.min(1.0, dt * 1.5);
+
+        const target_tblur = Math.min(1.0, max_delta * 1.8) * (1.0 - Math.max(0.0, 1.0 - max_delta * 4.5));
+        transition_blur += (target_tblur - transition_blur) * Math.min(1.0, dt * 2.5);
 
         // 4. Lightning (unless pinned for verification)
         if (params.get('triggerLightning') !== '1') {
@@ -1040,7 +1132,7 @@
             const nt = se / Math.max(0.01, santa_dur);
             if (nt >= 1.0) {
                 santa_active = false; santa_alpha = 0;
-            } else if (params.get('triggerSanta') !== '1') {
+            } else if (params.get('triggerSanta') !== '1' && !params.has('santaProgress')) {
                 santa_px = santa_sx + (santa_ex - santa_sx) * nt;
                 santa_py = santa_sy + (santa_ey - santa_sy) * nt + Math.sin(nt * Math.PI) * 0.045;
                 santa_alpha = nt < 0.08 ? nt / 0.08 : (nt > 0.92 ? (1.0 - nt) / 0.08 : 1.0);
@@ -1053,7 +1145,7 @@
             if (show_santa && current_rain_heavy < 0.40 && currentTime >= next_santa_flight) triggerSantaFlight();
         }
 
-        // 7. Ambient Audio Mixing
+        // 7. Ambient Audio Mixing (+ occasional real Christmas chimes & music box loop)
         if (soundEnabled && audioCtx && gainTorch) {
             const na = audioCtx.currentTime;
             gainTorch.gain.setTargetAtTime(0.32, na, 0.1);
@@ -1064,6 +1156,14 @@
             gainSnow.gain.setTargetAtTime(current_snow * 0.40, na, 0.1);
             const precip = Math.max(current_rain_light, Math.max(current_rain_heavy, current_snow));
             gainCrickets.gain.setTargetAtTime(Math.max(0.0, 0.22 * (1.0 - precip * 2.0) * (1.0 - current_wind * 0.6)), na, 0.1);
+            if (gainXmasBox) {
+                const xmasTarget = (christmas_sounds_enabled ? 0.16 : 0.0) * (1.0 - current_rain_heavy * 0.65);
+                gainXmasBox.gain.setTargetAtTime(xmasTarget, na, 0.25);
+            }
+            if (christmas_sounds_enabled && current_rain_heavy < 0.35 && currentTime >= next_xmas_chime_time) {
+                playChristmasChimes();
+                next_xmas_chime_time = currentTime + (35 + Math.random() * 30);
+            }
         }
 
         // ---------------- PASS 1: SKY, AURORA, CLOUDS, MOUNTAINS, OWL ----------------
@@ -1158,6 +1258,7 @@
         gl.uniform2f(uComp.u_lightning_pos, lightning_pos_x, lightning_pos_y);
         gl.uniform2f(uComp.u_parallax, parX, parY);
         gl.uniform2f(uComp.u_left_torch_uv, assets.leftFg.torchUV.x, assets.leftFg.torchUV.y);
+        gl.uniform1f(uComp.u_transition_blur, transition_blur);
         drawFullscreen();
 
         // ---------------- PASS 3: SEPARABLE HDR GAUSSIAN BLOOM ----------------
@@ -1202,6 +1303,7 @@
         gl.uniform1i(uFinal.u_cloud_tex, 3);
         gl.uniform1f(uFinal.u_hdr_scale, hdrScale);
         gl.uniform1f(uFinal.u_bloom_strength, 0.30);
+        gl.uniform1f(uFinal.u_transition_blur, transition_blur);
         drawFullscreen();
 
         window.__NS_READY = true;

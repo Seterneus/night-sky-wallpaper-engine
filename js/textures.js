@@ -401,6 +401,27 @@
                 aCtx.quadraticCurveTo(ctrlX, ctrlY, bxEnd, byEnd);
                 aCtx.stroke();
 
+                // Broken organic snow-cushion clusters along upper bough (starts away from trunk to avoid ladder rungs!)
+                const cushionSway = Math.round(clamp01(swayWeight * 0.85) * 255);
+                const cSegs = Math.max(2, Math.round(Math.abs(bxEnd - tx) / 14));
+                for (let cs = 1; cs < cSegs; cs++) {
+                    if (rng() < 0.22) continue;
+                    const ct0 = Math.max(0.18, cs / cSegs - 0.08);
+                    const ct1 = Math.min(0.98, cs / cSegs + 0.14);
+                    const i0 = 1 - ct0, i1 = 1 - ct1;
+                    const sx0 = i0 * i0 * tx + 2 * i0 * ct0 * ctrlX + ct0 * ct0 * bxEnd;
+                    const sy0 = i0 * i0 * y + 2 * i0 * ct0 * ctrlY + ct0 * ct0 * byEnd;
+                    const sx1 = i1 * i1 * tx + 2 * i1 * ct1 * ctrlX + ct1 * ct1 * bxEnd;
+                    const sy1 = i1 * i1 * y + 2 * i1 * ct1 * ctrlY + ct1 * ct1 * byEnd;
+                    dCtx.strokeStyle = `rgba(128, 238, ${cushionSway}, ${(0.72 + rng() * 0.22).toFixed(2)})`;
+                    dCtx.lineWidth = lerp(4.2, 2.2, yRel) * (0.75 + rng() * 0.45);
+                    dCtx.lineCap = 'round';
+                    dCtx.beginPath();
+                    dCtx.moveTo(sx0, sy0 - 1.2);
+                    dCtx.lineTo(sx1, sy1 - 1.0);
+                    dCtx.stroke();
+                }
+
                 const subCount = Math.max(3, Math.round(Math.abs(bxEnd - tx) / 6.5));
                 for (let k = 0; k <= subCount; k++) {
                     const kt = k / subCount;
@@ -425,14 +446,14 @@
                         aCtx.lineTo(nx2, ny2);
                         aCtx.stroke();
 
-                        // Normal Y high ONLY on upward bough tops (realistic dusting of snow!)
-                        const isTopBough = (n % 3 === 0) && (kt > 0.2);
+                        // Selective upper-bough snow cushions preserving deep dark evergreen underside contrast!
+                        const isTopBough = (n % 4 === 0) && (kt > 0.22);
                         const normX = Math.round(clamp01(0.5 + side * 0.22 + (nx2 - px) * 0.015) * 255);
-                        const normY = Math.round(clamp01((isTopBough ? 0.88 : 0.46) - (ny2 - py) * 0.012) * 255);
+                        const normY = Math.round(clamp01((isTopBough ? 0.90 : 0.42) - (ny2 - py) * 0.012) * 255);
                         const swayB = Math.round(clamp01(swayWeight * (0.62 + kt * 0.38)) * 255);
-                        const snowA = isTopBough ? clamp01(0.55 + rng() * 0.35) : 0.08;
+                        const snowA = isTopBough ? clamp01(0.60 + rng() * 0.28) : 0.06;
                         dCtx.strokeStyle = `rgba(${normX}, ${normY}, ${swayB}, ${snowA.toFixed(2)})`;
-                        dCtx.lineWidth = 2.0;
+                        dCtx.lineWidth = isTopBough ? 2.4 : 1.6;
                         dCtx.beginPath();
                         dCtx.moveTo(px, py);
                         dCtx.lineTo(nx2, ny2);
@@ -442,7 +463,7 @@
             }
         }
 
-        // Feathery organic pine leader tip (ZERO wireframe triangle lines!)
+        // Feathery organic pine leader tip + delicate crown snow cap
         const tipX = cx + lean;
         strokeLine(aCtx, tipX, topY + 22, tipX, topY - 8, 1.8, 'rgb(11, 18, 15)');
         for (let k = 0; k < 20; k++) {
@@ -451,7 +472,9 @@
             const ang = (rng() > 0.5 ? -1 : 1) * (0.45 + rng() * 0.85);
             const len = (1.0 - kt * 0.72) * (6 + rng() * 6);
             strokeLine(aCtx, tipX, fy, tipX + Math.sin(ang) * len, fy + Math.cos(ang) * len * 0.55, 1.2, 'rgb(12, 20, 16)');
-            strokeLine(dCtx, tipX, fy, tipX + Math.sin(ang) * len, fy + 2, 1.5, 'rgba(128, 225, 245, 0.70)');
+            if (k % 2 === 0 || kt > 0.55) {
+                strokeLine(dCtx, tipX, fy, tipX + Math.sin(ang) * len, fy + 1.5, 2.0, 'rgba(128, 232, 245, 0.72)');
+            }
         }
     }
 
@@ -481,6 +504,16 @@
             ctx.closePath();
         }
 
+        // Soft blurred ground-contact shadow so rocks sit firmly embedded (no pasted half-dome or harsh black ring!)
+        aCtx.save();
+        aCtx.filter = 'blur(6px)';
+        aCtx.fillStyle = 'rgba(2, 5, 9, 0.32)';
+        aCtx.beginPath();
+        aCtx.ellipse(cx, cy + ry * 0.44, rx * 1.12, Math.max(2.5, ry * 0.34), rot * 0.3, 0, Math.PI * 2);
+        aCtx.fill();
+        aCtx.filter = 'none';
+        aCtx.restore();
+
         path(aCtx);
         const mx = moonSide === 'left' ? -rx * 0.5 : rx * 0.5;
         const grad = aCtx.createRadialGradient(cx + mx, cy - ry * 0.5, rx * 0.1, cx, cy + ry * 0.2, Math.max(rx, ry) * 1.25);
@@ -490,13 +523,14 @@
         aCtx.fillStyle = grad;
         aCtx.fill();
 
-        // Smooth rounded rock normal + zero sway + snow cap only on upper surface
+        // Smooth rounded rock normal + zero sway + lush snow cap on upper surface
         dCtx.save();
         path(dCtx);
         dCtx.clip();
-        const dg = dCtx.createLinearGradient(cx, cy - ry, cx, cy + ry * 0.8);
-        dg.addColorStop(0.0, 'rgba(130, 238, 0, 0.90)');
-        dg.addColorStop(0.42, 'rgba(130, 178, 0, 0.42)');
+        const dg = dCtx.createLinearGradient(cx, cy - ry, cx, cy + ry * 0.55);
+        dg.addColorStop(0.0, 'rgba(130, 244, 0, 0.95)');
+        dg.addColorStop(0.45, 'rgba(130, 198, 0, 0.62)');
+        dg.addColorStop(0.75, 'rgba(128, 128, 0, 0.08)');
         dg.addColorStop(1.0, 'rgba(128, 92, 0, 0.0)');
         dCtx.fillStyle = dg;
         dCtx.fillRect(cx - rx * 1.4, cy - ry * 1.4, rx * 2.8, ry * 2.8);
@@ -505,17 +539,32 @@
 
     function drawGrassTuft(aCtx, dCtx, bx, by, count, maxH, spread, rng, tint) {
         tint = tint || [18, 22, 16];
+        // Soft blurred root shadow anchoring grass naturally into the ground
+        aCtx.save();
+        aCtx.filter = 'blur(3px)';
+        aCtx.fillStyle = 'rgba(3, 5, 6, 0.58)';
+        aCtx.beginPath();
+        aCtx.ellipse(bx, by + 1.5, spread * 0.58, Math.max(4, maxH * 0.09), 0, 0, Math.PI * 2);
+        aCtx.fill();
+        aCtx.filter = 'none';
+        aCtx.restore();
+
         for (let i = 0; i < count; i++) {
             const ox = (rng() - 0.5) * spread;
             const h = maxH * (0.45 + rng() * 0.65);
             const curve = (rng() - 0.5) * h * 0.82;
             const lw = 1.0 + rng() * 1.7;
             const shade = 0.7 + rng() * 0.65;
-            const x0 = bx + ox, y0 = by;
+            const x0 = bx + ox, y0 = by + (rng() - 0.3) * 5.0;
             const x1 = x0 + curve * 0.45, y1 = y0 - h * 0.58;
             const x2 = x0 + curve, y2 = y0 - h;
 
-            aCtx.strokeStyle = `rgb(${Math.round(tint[0] * shade)}, ${Math.round(tint[1] * shade)}, ${Math.round(tint[2] * shade)})`;
+            const r = Math.round(tint[0] * shade), g = Math.round(tint[1] * shade), b = Math.round(tint[2] * shade);
+            const bg = aCtx.createLinearGradient(x0, y0, x2, y2);
+            bg.addColorStop(0.0, `rgba(${Math.round(r * 0.35)}, ${Math.round(g * 0.35)}, ${Math.round(b * 0.35)}, 0.18)`);
+            bg.addColorStop(0.24, `rgba(${Math.round(r * 0.72)}, ${Math.round(g * 0.72)}, ${Math.round(b * 0.72)}, 0.86)`);
+            bg.addColorStop(1.0, `rgba(${r}, ${g}, ${b}, 1.0)`);
+            aCtx.strokeStyle = bg;
             aCtx.lineWidth = lw;
             aCtx.lineCap = 'round';
             aCtx.beginPath();
@@ -524,15 +573,19 @@
             aCtx.stroke();
 
             const nx = Math.round(clamp01(0.5 + (curve / Math.max(1, h)) * 0.45) * 255);
-            dCtx.strokeStyle = `rgba(${nx}, 190, 220, 0.25)`;
-            dCtx.lineWidth = lw + 0.6;
+            const dg = dCtx.createLinearGradient(x0, y0, x2, y2);
+            dg.addColorStop(0.0, `rgba(${nx}, 150, 120, 0.0)`);
+            dg.addColorStop(0.6, `rgba(${nx}, 190, 200, 0.25)`);
+            dg.addColorStop(1.0, `rgba(${nx}, 225, 240, 0.45)`);
+            dCtx.strokeStyle = dg;
+            dCtx.lineWidth = lw + 0.8;
             dCtx.beginPath();
             dCtx.moveTo(x0, y0);
             dCtx.quadraticCurveTo(x1, y1, x2, y2);
             dCtx.stroke();
 
             if (rng() > 0.84) {
-                aCtx.fillStyle = `rgb(${Math.min(255, Math.round(tint[0] * shade) + 24)}, ${Math.min(255, Math.round(tint[1] * shade) + 14)}, ${Math.min(255, Math.round(tint[2] * shade) + 6)})`;
+                aCtx.fillStyle = `rgb(${Math.min(255, r + 24)}, ${Math.min(255, g + 14)}, ${Math.min(255, b + 6)})`;
                 aCtx.beginPath();
                 aCtx.ellipse(x2, y2 + 3, 2.0, 5.8, curve * 0.015, 0, Math.PI * 2);
                 aCtx.fill();
@@ -542,6 +595,16 @@
 
     function drawShoreBush(aCtx, dCtx, cx, cy, rx, ry, rng, baseCol) {
         baseCol = baseCol || [24, 29, 20];
+        // Grounded soft shadow beneath bush
+        aCtx.save();
+        aCtx.filter = 'blur(4px)';
+        aCtx.fillStyle = 'rgba(3, 5, 6, 0.55)';
+        aCtx.beginPath();
+        aCtx.ellipse(cx, cy + ry * 0.55, rx * 0.96, ry * 0.26, 0, 0, Math.PI * 2);
+        aCtx.fill();
+        aCtx.filter = 'none';
+        aCtx.restore();
+
         for (let i = 0; i < 165; i++) {
             const a = rng() * Math.PI * 2;
             const d = Math.sqrt(rng());
@@ -555,9 +618,9 @@
             aCtx.fill();
 
             const nx = Math.round(clamp01(0.5 + (lx - cx) / Math.max(1, rx) * 0.42) * 255);
-            const ny = Math.round(clamp01(0.66 - (ly - cy) / Math.max(1, ry) * 0.34) * 255);
-            const isTop = (ly < cy - ry * 0.15) ? 0.55 : 0.10;
-            dCtx.fillStyle = `rgba(${nx}, ${ny}, ${Math.round((0.30 + d * 0.45) * 255)}, ${isTop})`;
+            const ny = Math.round(clamp01(0.72 - (ly - cy) / Math.max(1, ry) * 0.34) * 255);
+            const isTop = (ly < cy + ry * 0.05) ? clamp01(0.55 + (cy - ly) / Math.max(1, ry) * 0.42) : 0.14;
+            dCtx.fillStyle = `rgba(${nx}, ${ny}, ${Math.round((0.30 + d * 0.45) * 255)}, ${isTop.toFixed(2)})`;
             dCtx.beginPath();
             dCtx.ellipse(lx, ly, rSize * 1.1, rSize * 0.70, 0, 0, Math.PI * 2);
             dCtx.fill();
@@ -596,27 +659,33 @@
             ctx.beginPath();
             ctx.moveTo(0, H);
             ctx.lineTo(0, H * 0.72);
-            ctx.lineTo(W * 0.14, H * 0.735);
-            ctx.lineTo(W * 0.26, H * 0.755);
-            ctx.lineTo(W * 0.36, H * 0.780);
-            ctx.lineTo(W * 0.45, H * 0.805);
-            ctx.lineTo(W * 0.54, H * 0.822);
-            ctx.lineTo(W * 0.64, H * 0.836);
-            ctx.lineTo(W * 0.74, H * 0.858);
-            ctx.lineTo(W * 0.795, H * 0.880);
-            ctx.lineTo(W * 0.76, H * 0.902);
-            ctx.lineTo(W * 0.69, H * 0.922);
-            ctx.lineTo(W * 0.73, H * 0.946);
-            ctx.lineTo(W * 0.84, H * 0.972);
-            ctx.lineTo(W * 0.96, H);
+            ctx.bezierCurveTo(W * 0.12, H * 0.726, W * 0.24, H * 0.748, W * 0.36, H * 0.778);
+            ctx.bezierCurveTo(W * 0.45, H * 0.802, W * 0.55, H * 0.818, W * 0.65, H * 0.838);
+            ctx.bezierCurveTo(W * 0.75, H * 0.858, W * 0.81, H * 0.876, W * 0.785, H * 0.896);
+            ctx.bezierCurveTo(W * 0.76, H * 0.916, W * 0.69, H * 0.920, W * 0.72, H * 0.946);
+            ctx.bezierCurveTo(W * 0.75, H * 0.970, W * 0.86, H * 0.985, W * 0.96, H);
             ctx.lineTo(0, H);
             ctx.closePath();
         }
+
+        // 2-stage soft blurred submerged shallow-water drop-off skirt (eliminates razor shore seam!)
+        aCtx.save();
+        aCtx.filter = 'blur(14px)';
+        drawShorePath(aCtx);
+        aCtx.fillStyle = 'rgba(4, 9, 14, 0.55)';
+        aCtx.fill();
+        aCtx.filter = 'blur(5px)';
+        drawShorePath(aCtx);
+        aCtx.fillStyle = 'rgba(8, 12, 13, 0.82)';
+        aCtx.fill();
+        aCtx.filter = 'none';
+        aCtx.restore();
+
         drawShorePath(aCtx);
         const shoreGrad = aCtx.createLinearGradient(0, H * 0.72, 0, H);
-        shoreGrad.addColorStop(0.0, 'rgb(15, 17, 16)');
-        shoreGrad.addColorStop(0.42, 'rgb(8, 10, 10)');
-        shoreGrad.addColorStop(1.0, 'rgb(3, 4, 5)');
+        shoreGrad.addColorStop(0.0, 'rgba(15, 17, 16, 0.94)');
+        shoreGrad.addColorStop(0.38, 'rgba(8, 10, 10, 1.0)');
+        shoreGrad.addColorStop(1.0, 'rgba(3, 4, 5, 1.0)');
         aCtx.fillStyle = shoreGrad;
         aCtx.fill();
 
@@ -626,9 +695,19 @@
         paintDarkEarthTexture(aCtx, rng, 0, W * 0.92, H * 0.72, H);
         aCtx.restore();
 
+        // Smooth ground snow-drift mask (thick on upper bank, tapers smoothly to wet waterline!)
+        dCtx.save();
+        dCtx.filter = 'blur(6px)';
         drawShorePath(dCtx);
-        dCtx.fillStyle = 'rgba(136, 212, 0, 0.52)';
+        const dShoreGrad = dCtx.createLinearGradient(0, H * 0.72, 0, H * 0.96);
+        dShoreGrad.addColorStop(0.0, 'rgba(136, 226, 0, 0.78)');
+        dShoreGrad.addColorStop(0.42, 'rgba(136, 212, 0, 0.52)');
+        dShoreGrad.addColorStop(0.88, 'rgba(136, 172, 0, 0.08)');
+        dShoreGrad.addColorStop(1.0, 'rgba(136, 160, 0, 0.0)');
+        dCtx.fillStyle = dShoreGrad;
         dCtx.fill();
+        dCtx.filter = 'none';
+        dCtx.restore();
 
         // Low organic dark shore ledges breaking up water contact edge
         for (let i = 0; i < 16; i++) {
@@ -694,24 +773,32 @@
             ctx.beginPath();
             ctx.moveTo(W, H);
             ctx.lineTo(W, H * 0.725);
-            ctx.lineTo(W * 0.84, H * 0.742);
-            ctx.lineTo(W * 0.68, H * 0.768);
-            ctx.lineTo(W * 0.52, H * 0.798);
-            ctx.lineTo(W * 0.36, H * 0.828);
-            ctx.lineTo(W * 0.22, H * 0.858);
-            ctx.lineTo(W * 0.12, H * 0.880);
-            ctx.lineTo(W * 0.08, H * 0.896);
-            ctx.lineTo(W * 0.15, H * 0.916);
-            ctx.lineTo(W * 0.28, H * 0.946);
-            ctx.lineTo(W * 0.44, H);
+            ctx.bezierCurveTo(W * 0.86, H * 0.738, W * 0.70, H * 0.762, W * 0.54, H * 0.794);
+            ctx.bezierCurveTo(W * 0.38, H * 0.824, W * 0.24, H * 0.854, W * 0.13, H * 0.878);
+            ctx.bezierCurveTo(W * 0.065, H * 0.892, W * 0.075, H * 0.910, W * 0.16, H * 0.924);
+            ctx.bezierCurveTo(W * 0.25, H * 0.940, W * 0.36, H * 0.972, W * 0.44, H);
             ctx.lineTo(W, H);
             ctx.closePath();
         }
+
+        // 2-stage soft blurred submerged shallow-water drop-off skirt
+        aCtx.save();
+        aCtx.filter = 'blur(14px)';
+        drawRightShorePath(aCtx);
+        aCtx.fillStyle = 'rgba(4, 9, 14, 0.55)';
+        aCtx.fill();
+        aCtx.filter = 'blur(5px)';
+        drawRightShorePath(aCtx);
+        aCtx.fillStyle = 'rgba(7, 11, 14, 0.82)';
+        aCtx.fill();
+        aCtx.filter = 'none';
+        aCtx.restore();
+
         drawRightShorePath(aCtx);
         const sGrad = aCtx.createLinearGradient(0, H * 0.73, 0, H);
-        sGrad.addColorStop(0.0, 'rgb(14, 18, 22)');
-        sGrad.addColorStop(0.45, 'rgb(7, 10, 13)');
-        sGrad.addColorStop(1.0, 'rgb(3, 5, 7)');
+        sGrad.addColorStop(0.0, 'rgba(14, 18, 22, 0.94)');
+        sGrad.addColorStop(0.40, 'rgba(7, 10, 13, 1.0)');
+        sGrad.addColorStop(1.0, 'rgba(3, 5, 7, 1.0)');
         aCtx.fillStyle = sGrad;
         aCtx.fill();
 
@@ -721,9 +808,18 @@
         paintDarkEarthTexture(aCtx, rng, W * 0.08, W, H * 0.73, H);
         aCtx.restore();
 
+        dCtx.save();
+        dCtx.filter = 'blur(6px)';
         drawRightShorePath(dCtx);
-        dCtx.fillStyle = 'rgba(116, 214, 0, 0.54)';
+        const drGrad = dCtx.createLinearGradient(0, H * 0.725, 0, H * 0.96);
+        drGrad.addColorStop(0.0, 'rgba(116, 228, 0, 0.78)');
+        drGrad.addColorStop(0.44, 'rgba(116, 212, 0, 0.54)');
+        drGrad.addColorStop(0.88, 'rgba(116, 174, 0, 0.08)');
+        drGrad.addColorStop(1.0, 'rgba(116, 160, 0, 0.0)');
+        dCtx.fillStyle = drGrad;
         dCtx.fill();
+        dCtx.filter = 'none';
+        dCtx.restore();
 
         for (let i = 0; i < 18; i++) {
             const t = i / 17;
@@ -749,6 +845,19 @@
         drawGrassTuft(aCtx, dCtx, W * 0.52, H * 0.818, 20, H * 0.064, W * 0.08, rng, [14, 20, 19]);
         drawGrassTuft(aCtx, dCtx, W * 0.19, H * 0.878, 16, H * 0.050, W * 0.07, rng, [14, 19, 18]);
 
+        // Soft snow-drift bed & overlapping foreground grass blades around Christmas Tree trunk landing spot
+        dCtx.save();
+        dCtx.filter = 'blur(14px)';
+        const driftG = dCtx.createRadialGradient(W * 0.63, H * 0.868, W * 0.015, W * 0.63, H * 0.868, W * 0.145);
+        driftG.addColorStop(0.0, 'rgba(128, 224, 0, 0.68)');
+        driftG.addColorStop(0.55, 'rgba(128, 208, 0, 0.42)');
+        driftG.addColorStop(1.0, 'rgba(128, 180, 0, 0.0)');
+        dCtx.fillStyle = driftG;
+        dCtx.fillRect(W * 0.46, H * 0.78, W * 0.34, H * 0.18);
+        dCtx.filter = 'none';
+        dCtx.restore();
+        drawGrassTuft(aCtx, dCtx, W * 0.63, H * 0.878, 24, H * 0.052, W * 0.15, rng, [16, 22, 18]);
+
         return {
             albedoTex: createTextureFromCanvas(gl, aCan, true),
             dataTex: createTextureFromCanvas(gl, dCan, true)
@@ -768,26 +877,74 @@
         const dCtx = dCan.getContext('2d');
         const dst = dCtx.createImageData(W, H);
 
+        // Pass 1: generous multi-radius vertical alpha + green-shelf upper bough detection
+        const rawSnow = new Float32Array(W * H);
         for (let y = 0; y < H; y++) {
             const vTop = 1.0 - y / H; // 0 bottom, 1 top
             for (let x = 0; x < W; x++) {
                 const i = (y * W + x) * 4;
                 const a = src.data[i + 3];
                 if (a < 8) continue;
-                // Sample neighbor alpha gradient to estimate upward-facing bough tops for snow!
-                const aUp = y > 2 ? src.data[((y - 3) * W + x) * 4 + 3] : 0;
+
+                const aUp2 = y >= 2 ? src.data[((y - 2) * W + x) * 4 + 3] : 0;
+                const aUp5 = y >= 5 ? src.data[((y - 5) * W + x) * 4 + 3] : 0;
+                const aUp9 = y >= 9 ? src.data[((y - 9) * W + x) * 4 + 3] : 0;
+                const edgeShelf = clamp01(
+                    ((a - aUp2) * 0.45 + (a - aUp5) * 0.35 + (a - aUp9) * 0.25) / 145.0
+                );
+
+                // Detect upward-facing bright evergreen bough tiers inside silhouette
+                const r = src.data[i + 0] / 255.0;
+                const g = src.data[i + 1] / 255.0;
+                const b = src.data[i + 2] / 255.0;
+                const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+                let lumUp = lum;
+                if (y >= 4) {
+                    const iu = ((y - 4) * W + x) * 4;
+                    if (src.data[iu + 3] > 20) {
+                        lumUp = (0.2126 * src.data[iu] + 0.7152 * src.data[iu + 1] + 0.0722 * src.data[iu + 2]) / 255.0;
+                    }
+                }
+                const greenDominance = clamp01((g - Math.max(r, b) * 0.86) * 4.5);
+                const innerShelf = clamp01((lum - lumUp) * 3.8) * greenDominance;
+                // Exclude saturated red/orange ornaments from receiving heavy snow mask
+                const isRedOrnament = smoothstep(0.10, 0.26, r - g * 1.15);
+
+                const baseSnow = clamp01(edgeShelf * 0.96 + innerShelf * 0.85 + (vTop > 0.14 ? 0.18 * greenDominance : 0.0));
+                rawSnow[y * W + x] = baseSnow * (1.0 - isRedOrnament * 0.88);
+            }
+        }
+
+        // Pass 2: 3x3 smoothing for soft, fluffy pillowy snow cushions
+        for (let y = 0; y < H; y++) {
+            const vTop = 1.0 - y / H;
+            for (let x = 0; x < W; x++) {
+                const i = (y * W + x) * 4;
+                const a = src.data[i + 3];
+                if (a < 8) continue;
+
+                let sum = 0, cnt = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    const yy = y + dy;
+                    if (yy < 0 || yy >= H) continue;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const xx = x + dx;
+                        if (xx < 0 || xx >= W) continue;
+                        sum += rawSnow[yy * W + xx];
+                        cnt++;
+                    }
+                }
+                const smoothSnow = clamp01((sum / cnt) * 1.12);
                 const aL = x > 2 ? src.data[(y * W + (x - 3)) * 4 + 3] : 0;
                 const aR = x < W - 3 ? src.data[(y * W + (x + 3)) * 4 + 3] : 0;
-                const isTopEdge = clamp01((a - aUp) / 180.0);
                 const nx = clamp01(0.5 + (aL - aR) / 480.0);
-                const ny = clamp01(0.52 + isTopEdge * 0.44);
+                const ny = clamp01(0.48 + smoothSnow * 0.48);
                 const sway = clamp01(Math.pow(vTop, 1.35) * 0.90);
-                const snowMask = clamp01(isTopEdge * 0.85 + (vTop > 0.25 ? 0.14 : 0.05));
 
                 dst.data[i + 0] = Math.round(nx * 255);
                 dst.data[i + 1] = Math.round(ny * 255);
                 dst.data[i + 2] = Math.round(sway * 255);
-                dst.data[i + 3] = Math.round(snowMask * 255);
+                dst.data[i + 3] = Math.round(smoothSnow * 255);
             }
         }
         dCtx.putImageData(dst, 0, 0);

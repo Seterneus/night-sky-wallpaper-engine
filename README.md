@@ -1,4 +1,4 @@
-# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.0)
+# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.2)
 ### Cinematic Multi-Pass WebGL 2.0 Wallpaper Engine Experience & Live Web Demo
 
 [![Live Web Demo](https://img.shields.io/badge/🌐%20Live%20Demo-Run%20in%20Browser-success?style=for-the-badge&logo=googlechrome&logoColor=white)](https://seterneus.github.io/night-sky-wallpaper-engine/)
@@ -15,6 +15,19 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 
 👉 **[Launch Live Web Demo (GitHub Pages)](https://seterneus.github.io/night-sky-wallpaper-engine/)**  
 *(Works on Windows, macOS, Linux, iPhone, iPad, and Android — zero external dependencies)*
+
+---
+
+## ✨ What's New in v2.2 (Winter Snow, Smooth Transitions & Real Christmas Audio)
+
+* **❄️ Default `Winter Snowfall` + `Arctic Cyan` Theme (Bright 85%)**:
+  * Opens directly into a serene snowy alpine night framed by bright continuous **Arctic Cyan** Aurora Borealis curtains above snow-blanketed mountains.
+* **🌲 Lush Winter Snow on Every Tree, Bush, Rock & Bank**:
+  * Organic snow cushions rest naturally across all left and right evergreens, the decorated Christmas tree boughs (preserving red ornaments & colorful lights), shore bushes, boulders, grass tips, and upper banks.
+* **🌊 Seamless Spatial & Temporal Optical Transitions**:
+  * Eliminated hard shoreline, horizon, mountain-ridge, and trunk-base edges using smooth bezier shorelines with 2-stage blurred shallow-water skirts, 5-tap atmospheric horizon mist blending, Gaussian-filtered distant mountain silhouettes, optical foliage light-wrap, and a subtle dreamy soft-focus mist blur during weather crossfades.
+* **🔔 Real Recorded Christmas Soundscape** *(toggleable via `🔔 Xmas Audio` button or Wallpaper Engine `christmas_sounds` property)*:
+  * Authentic studio-recorded **Wooden Christmas Music Box** loop, occasional **bell tree chimes**, and **sleigh bells** synchronized to Santa's sleigh flights — layered seamlessly with the 15 existing recorded nature soundscapes.
 
 ---
 
@@ -107,7 +120,12 @@ All options are exposed natively in Wallpaper Engine:
 
 ---
 
-## 🛡️ Copyright & License
+## 🛡️ Copyright, License & Audio Credits
 
 Copyright &copy; 2026 **Samandar Abdullaev Sobirovich**. All Rights Reserved.  
 See [LICENSE](LICENSE) for full terms.
+
+### Christmas Audio Credits (Creative Commons / Public Domain)
+* **Wooden Christmas Music Box** (`assets/audio/christmas_music_box.ogg`) — by **Mark Robotham** via Wikimedia Commons, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+* **Bristol Chimes** (`assets/audio/christmas_chimes.ogg`) — via Wikimedia Commons, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+* **Sleigh Bells** (`assets/audio/sleigh_bells.wav`) — recorded with an AKG C414 microphone, via Wikimedia Commons, [CC0 1.0 Public Domain](https://creativecommons.org/publicdomain/zero/1.0/).

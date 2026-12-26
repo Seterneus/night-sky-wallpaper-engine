@@ -462,10 +462,11 @@
             snow_bias = 0.02;
         }
 
-        // Smooth subtle distant snow cap (softened cleanly in winter — NO blotchy white bar!)
-        float top_fade = smoothstep(0.038, 0.004, depth_from_top);
-        float snow_cover = top_fade * smoothstep(0.28, 0.82, ndl) * clamp(snow_bias + u_snow_amt * 0.28, 0.0, 0.58);
-        vec3 albedo = mix(base_col, vec3(0.22, 0.32, 0.46), snow_cover);
+        // Smooth winter snow blanket on distant mountains (richer bright caps in snowfall!)
+        float top_fade = smoothstep(mix(0.038, 0.068, u_snow_amt), 0.003, depth_from_top);
+        float snow_max = (layer <= 1) ? 0.72 : (layer == 2 ? 0.42 : 0.18);
+        float snow_cover = top_fade * smoothstep(mix(0.28, 0.12, u_snow_amt), 0.78, ndl) * clamp(snow_bias + u_snow_amt * 0.48, 0.0, snow_max);
+        vec3 albedo = mix(base_col, vec3(0.32, 0.44, 0.62), snow_cover);
 
         float moon_dim = mix(1.0, 0.68, u_rain_light) * mix(1.0, 0.28, u_rain_heavy);
         vec3 moon_light = vec3(0.55, 0.72, 0.96) * ndl * moon_dim * (0.42 + snow_cover * 0.72);
@@ -652,17 +653,19 @@
             col = mix(col, santa.rgb, santa.a * mix(0.55, 1.0, cloud_trans));
         }
 
-        // 4-Layer Periodic Seamless Distant Mountains (gl.REPEAT — ZERO edge clamp shelves!)
+        // 4-Layer Periodic Seamless Distant Mountains (gl.REPEAT — 5-tap Gaussian filtered to eliminate 8-bit stair-steps!)
         float m_u0 = fract(uv.x + u_parallax.x * 0.006);
         float m_u1 = fract(uv.x + u_parallax.x * 0.010);
         float m_u2 = fract(uv.x + u_parallax.x * 0.015);
         float m_u3 = fract(uv.x + u_parallax.x * 0.020);
 
-        vec4 h_all = vec4(
-            texture(u_mountain_tex, vec2(m_u0, 0.125)).r,
-            texture(u_mountain_tex, vec2(m_u1, 0.125)).g,
-            texture(u_mountain_tex, vec2(m_u2, 0.125)).b,
-            texture(u_mountain_tex, vec2(m_u3, 0.125)).a
+        float tx = 1.0 / 2048.0;
+        vec4 h_all = (
+            vec4(texture(u_mountain_tex, vec2(m_u0, 0.125)).r, texture(u_mountain_tex, vec2(m_u1, 0.125)).g, texture(u_mountain_tex, vec2(m_u2, 0.125)).b, texture(u_mountain_tex, vec2(m_u3, 0.125)).a) * 0.36 +
+            vec4(texture(u_mountain_tex, vec2(fract(m_u0 + tx * 1.5), 0.125)).r, texture(u_mountain_tex, vec2(fract(m_u1 + tx * 1.5), 0.125)).g, texture(u_mountain_tex, vec2(fract(m_u2 + tx * 1.5), 0.125)).b, texture(u_mountain_tex, vec2(fract(m_u3 + tx * 1.5), 0.125)).a) * 0.22 +
+            vec4(texture(u_mountain_tex, vec2(fract(m_u0 - tx * 1.5), 0.125)).r, texture(u_mountain_tex, vec2(fract(m_u1 - tx * 1.5), 0.125)).g, texture(u_mountain_tex, vec2(fract(m_u2 - tx * 1.5), 0.125)).b, texture(u_mountain_tex, vec2(fract(m_u3 - tx * 1.5), 0.125)).a) * 0.22 +
+            vec4(texture(u_mountain_tex, vec2(fract(m_u0 + tx * 3.5), 0.125)).r, texture(u_mountain_tex, vec2(fract(m_u1 + tx * 3.5), 0.125)).g, texture(u_mountain_tex, vec2(fract(m_u2 + tx * 3.5), 0.125)).b, texture(u_mountain_tex, vec2(fract(m_u3 + tx * 3.5), 0.125)).a) * 0.10 +
+            vec4(texture(u_mountain_tex, vec2(fract(m_u0 - tx * 3.5), 0.125)).r, texture(u_mountain_tex, vec2(fract(m_u1 - tx * 3.5), 0.125)).g, texture(u_mountain_tex, vec2(fract(m_u2 - tx * 3.5), 0.125)).b, texture(u_mountain_tex, vec2(fract(m_u3 - tx * 3.5), 0.125)).a) * 0.10
         ) / 5.0;
 
         vec4 s_all = (vec4(
@@ -679,23 +682,27 @@
             texture(u_mountain_tex, vec2(m_u3, 0.625)).a
         );
 
-        float aa = 1.6 / u_resolution.y;
+        // Distance-scaled optical edge softness (atmospheric depth scattering on ridges!)
+        float aa0 = 4.2 / u_resolution.y;
+        float aa1 = 3.4 / u_resolution.y;
+        float aa2 = 2.6 / u_resolution.y;
+        float aa3 = 4.5 / u_resolution.y;
         float top0 = horizon_y + h_all.x;
         float top1 = horizon_y + h_all.y;
         float top2 = horizon_y + h_all.z;
         float top3 = horizon_y + h_all.w;
 
-        if (uv.y <= top0 + aa) {
-            col = mix(col, shade_mountain_layer(uv, m_u0, top0, s_all.x, p_all.x, 0, moon_pos, horizon_y, aurora_tint), smoothstep(top0 + aa, top0 - aa, uv.y));
+        if (uv.y <= top0 + aa0) {
+            col = mix(col, shade_mountain_layer(uv, m_u0, top0, s_all.x, p_all.x, 0, moon_pos, horizon_y, aurora_tint), smoothstep(top0 + aa0, top0 - aa0, uv.y));
         }
-        if (uv.y <= top1 + aa) {
-            col = mix(col, shade_mountain_layer(uv, m_u1, top1, s_all.y, p_all.y, 1, moon_pos, horizon_y, aurora_tint), smoothstep(top1 + aa, top1 - aa, uv.y));
+        if (uv.y <= top1 + aa1) {
+            col = mix(col, shade_mountain_layer(uv, m_u1, top1, s_all.y, p_all.y, 1, moon_pos, horizon_y, aurora_tint), smoothstep(top1 + aa1, top1 - aa1, uv.y));
         }
-        if (uv.y <= top2 + aa) {
-            col = mix(col, shade_mountain_layer(uv, m_u2, top2, s_all.z, p_all.z, 2, moon_pos, horizon_y, aurora_tint), smoothstep(top2 + aa, top2 - aa, uv.y));
+        if (uv.y <= top2 + aa2) {
+            col = mix(col, shade_mountain_layer(uv, m_u2, top2, s_all.z, p_all.z, 2, moon_pos, horizon_y, aurora_tint), smoothstep(top2 + aa2, top2 - aa2, uv.y));
         }
-        if (uv.y <= top3 + aa) {
-            col = mix(col, shade_mountain_layer(uv, m_u3, top3, s_all.w, p_all.w, 3, moon_pos, horizon_y, aurora_tint), smoothstep(top3 + aa, top3 - aa, uv.y));
+        if (uv.y <= top3 + aa3) {
+            col = mix(col, shade_mountain_layer(uv, m_u3, top3, s_all.w, p_all.w, 3, moon_pos, horizon_y, aurora_tint), smoothstep(top3 + aa3, top3 - aa3, uv.y));
         }
 
         // Subtle misty horizon breath
@@ -757,6 +764,7 @@
     uniform vec2  u_lightning_pos;
     uniform vec2  u_parallax;
     uniform vec2  u_left_torch_uv;
+    uniform float u_transition_blur;
 
     float hash11(float p) {
         p = fract(p * 0.1031);
@@ -931,10 +939,11 @@
         return mix(vec3(0.58, 0.74, 0.94) + vec3(0.24, 0.34, 0.50) * u_lightning, torch_hue * 1.25, exp(-dt * 8.5) * 0.65) * val * total;
     }
 
-    // Normal-mapped foreground shading with natural snow dusting (bough tops & rock crests only!)
+    // Normal-mapped foreground shading with lush winter snow cushions & optical edge light-wrap!
     vec4 sample_and_shade_fg(
         sampler2D a_tex, sampler2D d_tex, vec2 local_uv, vec2 screen_uv, float aspect,
-        vec2 torch_pos, vec3 torch_col, float torch_power, float hard_weather, float is_left
+        vec2 torch_pos, vec3 torch_col, float torch_power, float hard_weather, float is_left,
+        vec3 bg_col
     ) {
         if (local_uv.x < 0.0 || local_uv.x > 1.0 || local_uv.y < 0.0 || local_uv.y > 1.0) return vec4(0.0);
 
@@ -958,25 +967,27 @@
         float moon_dim = mix(1.0, 0.68, u_rain_light) * mix(1.0, 0.32, u_rain_heavy);
         vec3 moon_lit = dark_alb * vec3(1.10, 1.48, 2.15) * moon_diff * moon_dim * 1.35;
 
-        // Subtle organic winter snow dusting ONLY on upward-facing surfaces (preserves dark depth!)
+        // Natural winter snow cushions on boughs, bushes, rocks & banks (keeps rich dark evergreen depth!)
         float snow_grain = texture(u_cloud_tex, su * 4.5).b;
-        float up_face = pow(max(0.0, N.y), 1.8) * dat.a * smoothstep(0.22, 0.76, snow_grain);
-        vec3 snow_col = vec3(0.24, 0.33, 0.46) * (0.58 + 0.48 * moon_diff);
-        vec3 base = mix(amb + moon_lit, snow_col, clamp(up_face * u_snow_amt * 0.58, 0.0, 0.52));
+        float snow_cov = clamp(dat.a * pow(max(0.0, N.y), 1.45) * smoothstep(0.28, 0.78, snow_grain * 0.70 + dat.a * 0.42) * u_snow_amt * 1.05, 0.0, 0.78);
+        vec3 snow_col = vec3(0.42, 0.54, 0.72) * (0.58 + 0.52 * moon_diff);
+        vec3 base = mix(amb + moon_lit, snow_col, snow_cov);
 
-        // Warm Flickering Torch Point Light (stays warm golden-orange during Snow!)
+        // Warm Flickering Torch Point Light (stays warm golden-orange during Snow & illuminates snow cushions!)
         vec2 dp = (screen_uv - torch_pos) * vec2(aspect, 1.0);
         float d_t = length(dp);
         vec3 L_torch = normalize(vec3(-dp.x, -dp.y + 0.015, 0.065));
         float t_ndot = max(0.0, dot(N, L_torch));
         float t_falloff = exp(-d_t * mix(10.2, 6.6, hard_weather)) * 0.76 + exp(-d_t * mix(24.0, 14.0, hard_weather)) * 1.25;
         float side_mult = is_left > 0.5 ? 1.0 : 0.04;
-        vec3 surf_tint = mix(vec3(0.24, 0.19, 0.12), vec3(1.0, 0.85, 0.62), clamp(alb.r * 5.2, 0.0, 1.0));
+        vec3 surf_tint = mix(mix(vec3(0.24, 0.19, 0.12), vec3(1.0, 0.85, 0.62), clamp(alb.r * 5.2, 0.0, 1.0)), vec3(0.95, 0.90, 0.84), snow_cov * 0.72);
         vec3 torch_lit = torch_col * surf_tint * t_falloff * (0.28 + 0.98 * t_ndot) * torch_power * side_mult;
         torch_lit += torch_col * exp(-d_t * 16.0) * sway_w * 0.42 * torch_power * side_mult;
 
         vec3 l_rim = vec3(0.08, 0.12, 0.19) * u_lightning * max(0.0, dot(N, vec3(0.0, 0.85, 0.5)));
-        return vec4(base + torch_lit + l_rim, alb.a);
+        float soft_a = smoothstep(0.02, 0.88, alb.a);
+        vec3 light_wrap = bg_col * (1.0 - soft_a) * soft_a * 0.45;
+        return vec4(base + torch_lit + l_rim + light_wrap, soft_a);
     }
 
     // ------------------------------------------------------------------------
@@ -1017,7 +1028,7 @@
         return vec2(0.50, 0.19);
     }
 
-    vec4 render_christmas_tree(vec2 screen_uv, vec2 x_orig, vec2 x_size, float aspect, float t, float mid_pulse, out vec3 light_bounce_out) {
+    vec4 render_christmas_tree(vec2 screen_uv, vec2 x_orig, vec2 x_size, float aspect, float t, float mid_pulse, vec3 bg_col, out vec3 light_bounce_out) {
         light_bounce_out = vec3(0.0);
         if (u_show_christmas_tree < 0.5) return vec4(0.0);
 
@@ -1044,12 +1055,15 @@
                 // Rich deep nocturnal emerald spruce base (grounds tree into night atmosphere!)
                 vec3 base = alb.rgb * (0.40 + 0.36 * moon_diff * moon_dim) * smoothstep(0.0, 0.14, su.y * 0.6 + 0.12);
 
-                // Subtle winter snow dusting on upper boughs
-                float sg = texture(u_cloud_tex, su * 5.0).b;
-                float sn = pow(max(0.0, N.y), 2.0) * dat.a * smoothstep(0.28, 0.78, sg) * u_snow_amt * 0.52;
-                base = mix(base, vec3(0.28, 0.38, 0.52), clamp(sn, 0.0, 0.44));
+                // Lush fluffy winter snow cushions on every bough tier (catching lantern & fairy glow!)
+                float snow_grain = texture(u_cloud_tex, su * 4.5).b;
+                float snow_cov = clamp(dat.a * pow(max(0.0, N.y), 1.15) * smoothstep(0.18, 0.68, snow_grain * 0.65 + dat.a * 0.55) * u_snow_amt * 1.20, 0.0, 0.84);
+                vec3 snow_col = vec3(0.48, 0.60, 0.78) * (0.62 + 0.50 * moon_diff);
+                base = mix(base, snow_col, snow_cov);
+                float trunk_snow = smoothstep(0.072, 0.014, su.y) * u_snow_amt * 0.78;
+                base = mix(base, snow_col * 0.92, trunk_snow);
 
-                // Tight localized warm/colorful glow on nearby needles ONLY (keeps deep dark tree contrast!)
+                // Localized warm/colorful glow on nearby needles AND snow cushions!
                 for (int i = 0; i < 20; ++i) {
                     vec2 buv = xmas_light_uv(i);
                     vec2 bp = (su - buv) * vec2(0.75, 1.0);
@@ -1057,10 +1071,13 @@
                     bool isLantern = (i >= 1 && i <= 5);
                     vec3 lc = isLantern ? vec3(1.0, 0.64, 0.18) : (i == 0 ? vec3(1.0, 0.84, 0.32) : xmas_light_color(i));
                     float rad_k = isLantern ? 17.0 : (i == 0 ? 22.0 : 30.0);
-                    float str_k = isLantern ? 0.18 : (i == 0 ? 0.14 : 0.10);
+                    float str_k = isLantern ? 0.22 : (i == 0 ? 0.16 : 0.12);
                     bounce += lc * exp(-d * rad_k) * str_k;
                 }
-                tree_col = vec4(base + alb.rgb * bounce * 1.45 + bounce * 0.06, alb.a);
+                float soft_a = smoothstep(0.02, 0.88, alb.a) * smoothstep(0.004, 0.044, su.y);
+                vec3 light_wrap = bg_col * (1.0 - soft_a) * soft_a * 0.45;
+                vec3 bounce_recv = mix(alb.rgb * 1.45, vec3(0.95), snow_cov * 0.68);
+                tree_col = vec4(base + bounce * bounce_recv + bounce * 0.06 + light_wrap, soft_a);
             }
         }
 
@@ -1182,14 +1199,16 @@
         vec3 col = vec3(0.0);
         vec3 wN = vec3(0.0, 0.0, 1.0);
 
-        if (uv.y >= horizon_y) {
-            col = texture(u_scene_tex, uv).rgb / u_hdr_scale;
+        vec3 sky_col = texture(u_scene_tex, uv).rgb / u_hdr_scale;
+        if (uv.y >= horizon_y + 0.026) {
+            col = sky_col;
         } else {
             // --- SILKY REAL-LIFE PERSPECTIVE LAKE WATER ---
             wN = water_normal(uv, u_time, aspect, horizon_y, total_rain);
             float y_dist = max(0.001, horizon_y - uv.y);
+            float refl_horiz_fade = smoothstep(0.008, 0.065, y_dist);
 
-            vec3 V = normalize(vec3(0.0, 0.28 + (1.0 - y_dist / horizon_y) * 0.70, 0.65));
+            vec3 V = normalize(vec3(0.0, 0.28 + (1.0 - min(1.0, y_dist / horizon_y)) * 0.70, 0.65));
             float fresnel = clamp(0.14 + 0.80 * pow(1.0 - max(0.0, dot(wN, V)), 2.8), 0.18, 0.94);
 
             // Smooth vertically-mirrored reflection (NO harsh camouflage blobs!)
@@ -1204,7 +1223,7 @@
             ) / u_hdr_scale;
 
             vec3 water_deep = mix(vec3(0.012, 0.026, 0.044), vec3(0.007, 0.015, 0.028), u_rain_heavy);
-            col = mix(water_deep, refl * 0.90, fresnel * 0.86);
+            vec3 water_col = mix(water_deep, refl * 0.90, fresnel * 0.86);
 
             // Natural silky moonlight shimmer path
             float ripple_spark = 0.55 + 0.45 * sin(wN.y * 130.0 + u_time * 1.5);
@@ -1215,34 +1234,56 @@
             float glint = pow(ndh, mix(240.0, 60.0, clamp(u_wind_amt * 0.6 + total_rain * 0.6, 0.0, 1.0))) * 1.65;
             float moon_col = exp(-pow(abs(uv.x - moon_pos.x + wN.x * 0.25) * 12.5, 2.0)) * smoothstep(0.0, 0.03, y_dist) * ripple_spark;
             float moon_dim = mix(1.0, 0.68, u_rain_light) * mix(1.0, 0.25, u_rain_heavy);
-            col += vec3(0.72, 0.86, 1.04) * (glint * 0.55 + moon_col * 0.26) * moon_dim;
+            water_col += vec3(0.72, 0.86, 1.04) * (glint * 0.55 + moon_col * 0.26) * moon_dim;
 
-            // Warm left Torch reflection on lake
+            // Warm left Torch reflection on lake (smoothly fades out before horizon!)
             float t_rx = abs(uv.x - torch_pos.x + wN.x * 0.16);
             float t_ry = max(0.0, torch_pos.y - uv.y);
-            col += torch_col * exp(-pow(t_rx * 20.0, 2.0)) * exp(-t_ry * 10.5) * (0.48 + 0.52 * ripple_spark) * 0.42 * torch_power;
+            water_col += torch_col * exp(-pow(t_rx * 20.0, 2.0)) * exp(-t_ry * 10.5) * (0.48 + 0.52 * ripple_spark) * 0.42 * torch_power * refl_horiz_fade;
 
-            // Warm shimmering right Christmas Tree lantern reflection on lake!
+            // Warm shimmering right Christmas Tree lantern reflection on lake (fades smoothly before horizon!)
             if (u_show_christmas_tree > 0.5) {
                 float xc = x_orig.x + x_size.x * 0.50;
                 float x_rx = abs(uv.x - xc + wN.x * 0.22);
                 float x_ry = max(0.0, (x_orig.y + x_size.y * 0.45) - uv.y);
-                float xr = exp(-pow(x_rx * 13.0, 2.0)) * exp(-x_ry * 5.8) * (0.48 + 0.52 * ripple_spark);
-                col += vec3(1.0, 0.68, 0.26) * xr * 0.30;
-                col += vec3(0.95, 0.22, 0.20) * exp(-pow(abs(uv.x - (xc - 0.025) + wN.x * 0.22) * 26.0, 2.0)) * exp(-x_ry * 7.0) * 0.16 * ripple_spark;
-                col += vec3(0.22, 0.90, 0.48) * exp(-pow(abs(uv.x - (xc + 0.022) + wN.x * 0.22) * 28.0, 2.0)) * exp(-x_ry * 7.5) * 0.12 * ripple_spark;
+                float xr = exp(-pow(x_rx * 13.0, 2.0)) * exp(-x_ry * 5.8) * (0.48 + 0.52 * ripple_spark) * refl_horiz_fade;
+                water_col += vec3(1.0, 0.68, 0.26) * xr * 0.30;
+                water_col += vec3(0.95, 0.22, 0.20) * exp(-pow(abs(uv.x - (xc - 0.025) + wN.x * 0.22) * 26.0, 2.0)) * exp(-x_ry * 7.0) * 0.16 * ripple_spark * refl_horiz_fade;
+                water_col += vec3(0.22, 0.90, 0.48) * exp(-pow(abs(uv.x - (xc + 0.022) + wN.x * 0.22) * 28.0, 2.0)) * exp(-x_ry * 7.5) * 0.12 * ripple_spark * refl_horiz_fade;
             }
 
             if (u_lightning > 0.002) {
                 float lx = abs(uv.x - u_lightning_pos.x + wN.x * 0.20);
-                col += vec3(0.40, 0.56, 0.88) * exp(-pow(lx * 7.5, 2.0)) * exp(-y_dist * 3.0) * u_lightning * 1.3;
+                water_col += vec3(0.40, 0.56, 0.88) * exp(-pow(lx * 7.5, 2.0)) * exp(-y_dist * 3.0) * u_lightning * 1.3 * refl_horiz_fade;
             }
 
-            col *= (0.80 + 0.20 * smoothstep(0.0, 0.015, y_dist));
+            water_col *= (0.86 + 0.14 * smoothstep(0.0, 0.020, y_dist));
+
+            // Seamless atmospheric 5-tap blur horizon blend (eliminates razor 1px horizon line!)
+            float h_blend = smoothstep(horizon_y - 0.014, horizon_y + 0.006, uv.y);
+            col = mix(water_col, sky_col, h_blend);
+
+            float h_band = 1.0 - smoothstep(0.0, 0.026, abs(uv.y - horizon_y));
+            if (h_band > 0.001) {
+                vec2 hb_off = vec2(0.0, 0.0065);
+                vec3 sky_blur = (
+                    sky_col * 0.30 +
+                    texture(u_scene_tex, clamp(uv + hb_off, 0.002, 0.998)).rgb * 0.22 +
+                    texture(u_scene_tex, clamp(uv - hb_off, 0.002, 0.998)).rgb * 0.22 +
+                    texture(u_scene_tex, clamp(uv + hb_off * 2.1, 0.002, 0.998)).rgb * 0.13 +
+                    texture(u_scene_tex, clamp(uv - hb_off * 2.1, 0.002, 0.998)).rgb * 0.13
+                ) / u_hdr_scale;
+                col = mix(col, sky_blur, h_band * 0.52);
+            }
         }
 
         // Horizon Mist
         col += compute_horizon_mist(uv, u_time, aspect, horizon_y);
+
+        // Subtle dreamy mist veil during weather transitions
+        if (u_transition_blur > 0.001) {
+            col = mix(col, vec3(0.06, 0.11, 0.20), u_transition_blur * 0.10);
+        }
 
         // Bioluminescent Fireflies & Reflections
         if (u_show_fireflies > 0.5) {
@@ -1269,27 +1310,51 @@
         col += compute_rain(uv, u_time, aspect, torch_pos, torch_col);
         col += compute_snow(uv, u_time, aspect);
 
-        // Left & Right Overscan Foreground Shores & Evergreens
-        vec4 fg_l = sample_and_shade_fg(u_fg_left_albedo, u_fg_left_data, left_uv, uv, aspect, torch_pos, torch_col, torch_power, hard_weather, 1.0);
+        // Subtle feathered shallow-water darkening skirt strictly along shoreline banks (NO halo on torch or rock!)
+        if (uv.y < horizon_y) {
+            float l_near = 0.0;
+            if (left_uv.x > -0.02 && left_uv.x < 1.02 && left_uv.y > -0.02 && left_uv.y < 0.23) {
+                l_near = (
+                    texture(u_fg_left_albedo, clamp(left_uv + vec2( 0.008,  0.0), 0.0, 1.0)).a +
+                    texture(u_fg_left_albedo, clamp(left_uv + vec2(-0.008,  0.0), 0.0, 1.0)).a +
+                    texture(u_fg_left_albedo, clamp(left_uv + vec2( 0.0,  0.010), 0.0, 1.0)).a +
+                    texture(u_fg_left_albedo, clamp(left_uv + vec2( 0.0, -0.010), 0.0, 1.0)).a
+                ) * 0.25 * smoothstep(0.23, 0.14, left_uv.y);
+            }
+            float r_near = 0.0;
+            if (right_uv.x > -0.02 && right_uv.x < 1.02 && right_uv.y > -0.02 && right_uv.y < 0.24) {
+                r_near = (
+                    texture(u_fg_right_albedo, clamp(right_uv + vec2( 0.008,  0.0), 0.0, 1.0)).a +
+                    texture(u_fg_right_albedo, clamp(right_uv + vec2(-0.008,  0.0), 0.0, 1.0)).a +
+                    texture(u_fg_right_albedo, clamp(right_uv + vec2( 0.0,  0.010), 0.0, 1.0)).a +
+                    texture(u_fg_right_albedo, clamp(right_uv + vec2( 0.0, -0.010), 0.0, 1.0)).a
+                ) * 0.25 * smoothstep(0.24, 0.14, right_uv.y);
+            }
+            float shore_wet = clamp(max(l_near, r_near), 0.0, 1.0);
+            col *= (1.0 - shore_wet * 0.20);
+        }
+
+        // Left & Right Overscan Foreground Shores & Evergreens (with optical edge light-wrap)
+        vec4 fg_l = sample_and_shade_fg(u_fg_left_albedo, u_fg_left_data, left_uv, uv, aspect, torch_pos, torch_col, torch_power, hard_weather, 1.0, col);
         if (fg_l.a > 0.01) col = mix(col, fg_l.rgb, fg_l.a);
 
-        vec4 fg_r = sample_and_shade_fg(u_fg_right_albedo, u_fg_right_data, right_uv, uv, aspect, torch_pos, torch_col, torch_power, hard_weather, 0.0);
+        vec4 fg_r = sample_and_shade_fg(u_fg_right_albedo, u_fg_right_data, right_uv, uv, aspect, torch_pos, torch_col, torch_power, hard_weather, 0.0, col);
         if (fg_r.a > 0.01) {
             if (u_show_christmas_tree > 0.5) {
                 // Soft contact shadow directly under Christmas Tree trunk so it sits grounded on peninsula
                 vec2 trunk_base = vec2(x_orig.x + x_size.x * 0.50, x_orig.y + x_size.y * 0.035);
                 fg_r.rgb *= mix(0.22, 1.0, smoothstep(0.0, 0.028, length((uv - trunk_base) * vec2(aspect, 2.2))));
-                // Subtle warm lantern bounce spilling onto right-shore rocks & grass under Christmas Tree!
+                // Subtle warm lantern bounce spilling onto right-shore rocks, snow & grass under Christmas Tree!
                 vec2 x_base = vec2(x_orig.x + x_size.x * 0.50, x_orig.y + x_size.y * 0.12);
                 float dx = length((uv - x_base) * vec2(aspect, 1.0));
-                fg_r.rgb += vec3(1.0, 0.65, 0.22) * exp(-dx * 10.5) * 0.22;
+                fg_r.rgb += vec3(1.0, 0.65, 0.22) * exp(-dx * 10.5) * 0.26;
             }
             col = mix(col, fg_r.rgb, fg_r.a);
         }
 
         // Photorealistic Decorated Christmas Tree with crisp additive Glowing Lanterns & Fairy Lights
         vec3 xmas_fx = vec3(0.0);
-        vec4 xmas = render_christmas_tree(uv, x_orig, x_size, aspect, u_time, mid_pulse, xmas_fx);
+        vec4 xmas = render_christmas_tree(uv, x_orig, x_size, aspect, u_time, mid_pulse, col, xmas_fx);
         if (xmas.a > 0.01) {
             col = mix(col, xmas.rgb, xmas.a);
         }
@@ -1343,6 +1408,7 @@
     uniform sampler2D u_cloud_tex;
     uniform float u_hdr_scale;
     uniform float u_bloom_strength;
+    uniform float u_transition_blur;
 
     vec3 aces_tonemap(vec3 x) {
         return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -1350,9 +1416,21 @@
 
     void main() {
         vec3 main_c = texture(u_main_tex, v_uv).rgb / u_hdr_scale;
+        // Subtle soft-focus optical blur during active weather transitions
+        if (u_transition_blur > 0.002) {
+            float rad = u_transition_blur * 0.0042;
+            vec3 soft = (
+                texture(u_main_tex, clamp(v_uv + vec2( rad,  0.0), 0.001, 0.999)).rgb +
+                texture(u_main_tex, clamp(v_uv + vec2(-rad,  0.0), 0.001, 0.999)).rgb +
+                texture(u_main_tex, clamp(v_uv + vec2( 0.0,  rad * 1.4), 0.001, 0.999)).rgb +
+                texture(u_main_tex, clamp(v_uv + vec2( 0.0, -rad * 1.4), 0.001, 0.999)).rgb
+            ) * 0.25 / u_hdr_scale;
+            main_c = mix(main_c, soft, u_transition_blur * 0.65);
+        }
         vec3 b_a = texture(u_bloom_a, v_uv).rgb / u_hdr_scale;
         vec3 b_b = texture(u_bloom_b, v_uv).rgb / u_hdr_scale;
-        vec3 hdr = main_c + (b_a * 0.55 + b_b * 0.45) * u_bloom_strength;
+        float bloom_s = u_bloom_strength + u_transition_blur * 0.14;
+        vec3 hdr = main_c + (b_a * 0.55 + b_b * 0.45) * bloom_s;
         vec3 mapped = pow(max(vec3(0.0), aces_tonemap(hdr * 1.18)), vec3(1.0 / 1.08));
         vec2 vd = v_uv - 0.5;
         mapped *= clamp(1.0 - dot(vd, vd) * 0.36, 0.74, 1.0);

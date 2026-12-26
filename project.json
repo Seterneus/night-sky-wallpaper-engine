@@ -2,7 +2,7 @@
   "file": "index.html",
   "preview": "preview.gif",
   "title": "Night Sky - Aurora Borealis & Mountain Lake",
-  "description": "A cinematic, real-time multi-pass WebGL 2.0 night mountain lake with high moonlit clouds, sweeping procedural Aurora Borealis curtains, 4-layer distant alpine peaks, silky perspective water reflections, normal-mapped swaying foreground trees & shoreline, seasonal Christmas Tree with animated glowing lanterns & fairy lights, distant flying Santa sleigh & reindeer, dynamic weather (Clear, Breeze, Light Rain, Thunderstorm, Snow, Fog), real-time Music Sync (Atmospheric & Aurora Sky Spectrum), lunar phases, fireflies, flying owl, shooting stars, and 16 real recorded nature soundscapes.",
+  "description": "Night Sky — Aurora Borealis & Mountain Lake (v2.2 Winter Snow, Smooth Transitions & Real Christmas Audio)\n\nA cinematic, real-time multi-pass WebGL 2.0 alpine night lake wallpaper defaulting to Winter Snowfall + Arctic Cyan Aurora (Bright 85%):\n• Lush winter snow cushions across all evergreens, the decorated Christmas tree, shore bushes, rocks, banks & distant mountain ranges\n• Seamless spatial & temporal transitions (feathered submerged shorelines, 5-tap atmospheric horizon mist blur, Gaussian-smoothed mountain ridges, optical light-wrap & dreamy soft-focus weather crossfade blur)\n• Photorealistic Christmas Tree with animated swaying warm lanterns, twinkling multi-color fairy lights, golden star topper & lake reflections (toggleable)\n• Distant Flying Santa Sleigh & 4 animated galloping reindeer with Rudolph nose glow & golden stardust trail (toggleable, hotkey C)\n• Real studio-recorded Christmas audio (wooden Christmas music box, bell chimes & sleigh bells synced to Santa flights) layered with 15 authentic recorded nature soundscapes\n• Full-overscan Mouse Depth Parallax, cratered Moon phases, Music Sync (Atmospheric & Aurora Sky Spectrum), all 6 weather cycles, 12 fireflies, autumn leaves, shooting stars & flying owl\n\nCopyright (c) 2026 Samandar Abdullaev Sobirovich. All Rights Reserved.",
   "type": "web",
   "visibility": "public",
   "tags": ["Nature", "Relaxing", "Fantasy", "Atmospheric"],
@@ -25,7 +25,7 @@
       "weather_mode": {
         "text": "Weather Atmosphere",
         "type": "combo",
-        "value": "auto",
+        "value": "snow",
         "options": [
           {"label": "Auto Cycle (Random 180-250s)", "value": "auto"},
           {"label": "Clear Starry Night", "value": "clear"},
@@ -40,7 +40,7 @@
       "aurora_intensity": {
         "text": "Aurora Borealis Mode",
         "type": "combo",
-        "value": "auto",
+        "value": "bright",
         "options": [
           {"label": "Auto Bloom (80-150s, 45s bloom)", "value": "auto"},
           {"label": "Off (0%)", "value": "off"},
@@ -53,7 +53,7 @@
       "aurora_color": {
         "text": "Aurora Color Palette",
         "type": "combo",
-        "value": "emerald",
+        "value": "cyan",
         "options": [
           {"label": "Emerald Green (Classic)", "value": "emerald"},
           {"label": "Random Color Each Bloom", "value": "random"},
@@ -159,6 +159,12 @@
         "type": "bool",
         "value": true,
         "order": 18
+      },
+      "christmas_sounds": {
+        "text": "Christmas Sounds (Music Box, Chimes & Sleigh Bells)",
+        "type": "bool",
+        "value": true,
+        "order": 19
       }
     }
   }
