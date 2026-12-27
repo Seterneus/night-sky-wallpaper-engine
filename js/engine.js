@@ -117,7 +117,7 @@
     const uComp = getUniforms(progComp, [
         'u_scene_tex', 'u_cloud_tex',
         'u_fg_left_albedo', 'u_fg_left_data', 'u_fg_right_albedo', 'u_fg_right_data',
-        'u_xmas_albedo', 'u_xmas_data', 'u_hamlet_tex',
+        'u_xmas_albedo', 'u_xmas_data', 'u_hamlet_tex', 'u_mountain_tex',
         'u_resolution', 'u_time', 'u_hdr_scale',
         'u_rain_light', 'u_rain_heavy', 'u_snow_amt', 'u_wind_amt', 'u_fog_amt',
         'u_aurora_amt', 'u_aurora_color_mode',
@@ -1242,6 +1242,7 @@
         gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.albedoTex);
         gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.dataTex);
         gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, assets.hamletTex);
+        gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, assets.mountainTex);
 
         gl.uniform1i(uComp.u_scene_tex, 0);
         gl.uniform1i(uComp.u_cloud_tex, 1);
@@ -1252,6 +1253,7 @@
         gl.uniform1i(uComp.u_xmas_albedo, 6);
         gl.uniform1i(uComp.u_xmas_data, 7);
         gl.uniform1i(uComp.u_hamlet_tex, 8);
+        gl.uniform1i(uComp.u_mountain_tex, 9);
         gl.uniform2f(uComp.u_resolution, fboMain.w, fboMain.h);
         gl.uniform1f(uComp.u_time, elapsed);
         gl.uniform1f(uComp.u_hdr_scale, hdrScale);

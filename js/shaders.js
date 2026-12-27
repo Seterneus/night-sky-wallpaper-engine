@@ -722,6 +722,49 @@
         if (uv.y <= top1 + aa1) {
             col = mix(col, shade_mountain_layer(uv, m_u1, top1, s_all.y, p_all.y, 1, moon_pos, horizon_y, aurora_tint), smoothstep(top1 + aa1, top1 - aa1, uv.y));
         }
+
+        // Depth Zone 1: Far distant misty valley snow (behind nearer foothill ranges!)
+        if (u_snow_amt > 0.005 && uv.y > horizon_y - 0.01) {
+            float b_amp = 0.014 + u_wind_amt * 0.024;
+            float b_int = (-cos(u_time * 0.085) / 0.085 * 0.65 - cos(u_time * 0.037 + 1.4) / 0.037 * 0.35) * b_amp;
+            vec2 turb_far = texture(u_cloud_tex, uv * 0.90 + vec2(u_time * 0.014, u_time * 0.024)).rg - 0.5;
+            float far_snow = 0.0;
+            for (int fl = 0; fl < 2; ++fl) {
+                float sc = (fl == 0) ? 62.7 : 45.3;
+                float b_fall = (fl == 0) ? 0.020 : 0.026;
+                float s_off = (fl == 0) ? 1.3 : 2.9;
+                float xm = (uv.x * aspect - b_int * 0.55) * sc;
+                float ix = floor(xm), fxb = fract(xm);
+                for (int dx = -1; dx <= 1; ++dx) {
+                    float cx = ix + float(dx);
+                    float ht = hash12(vec2(cx, s_off * 13.7));
+                    float vt = b_fall * mix(0.66, 1.42, ht);
+                    float yc = uv.y * sc + u_time * (vt * sc) + ht * 37.0 + turb_far.y * 0.22;
+                    float cy = floor(yc), fy = fract(yc);
+                    float ex = hash12(vec2(cx, cy) + s_off * 31.3);
+                    if (ex < 0.80) continue;
+                    vec2 rnd = hash22(vec2(cx, cy) + s_off * 57.1);
+                    float ph = rnd.x * 6.28318;
+                    float dd = sin(u_time * (0.28 + ht * 0.45) + ht * 9.2) * 0.42
+                             + sin(u_time * (0.8 + rnd.y * 1.6) + ph) * 0.28 + turb_far.x * 0.34;
+                    float px = 0.5 + clamp((rnd.x - 0.5) * 0.42 + dd * 0.65, -0.84, 0.84);
+                    float py = 0.5 + (rnd.y - 0.5) * 0.48 + sin(u_time * (0.9 + rnd.x * 1.1) + ph * 1.7) * 0.07;
+                    vec2 dv = vec2(fxb - float(dx) - px, fy - py);
+                    float rot = u_time * (0.7 + rnd.y * 1.8) + ph;
+                    float tilt = 0.78 + 0.22 * abs(sin(u_time * (1.0 + rnd.x * 1.4) + ph));
+                    vec2 rdv = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * dv;
+                    rdv.y /= tilt;
+                    float ang = atan(rdv.y, rdv.x);
+                    float irr = 1.0 + 0.08 * cos(2.0 * ang + ph) + 0.05 * sin(2.0 * ang - rot);
+                    float r = ((fl == 0) ? 0.054 : 0.066) * mix(0.50, 1.25, pow(fract(ex * 19.7), 1.4)) * irr;
+                    far_snow += pow(smoothstep(r, 0.0, length(rdv)), 1.35) * mix(0.38, 1.0, fract(ex * 7.7)) * (fl == 0 ? 0.25 : 0.32);
+                }
+            }
+            float z_fade = smoothstep(0.98, 0.42, uv.y) * 0.65 + 0.35;
+            vec3 f_col = mix(vec3(0.46, 0.60, 0.80), aurora_tint * 0.85, u_aurora_amt * 0.22);
+            col += f_col * min(0.42, far_snow) * z_fade * u_snow_amt;
+        }
+
         if (uv.y <= top2 + aa2) {
             col = mix(col, shade_mountain_layer(uv, m_u2, top2, s_all.z, p_all.z, 2, moon_pos, horizon_y, aurora_tint), smoothstep(top2 + aa2, top2 - aa2, uv.y));
         }
@@ -762,6 +805,7 @@
     uniform sampler2D u_xmas_albedo;
     uniform sampler2D u_xmas_data;
     uniform sampler2D u_hamlet_tex;
+    uniform sampler2D u_mountain_tex;
 
     uniform vec2  u_resolution;
     uniform float u_time;
@@ -926,51 +970,76 @@
         return out_l;
     }
 
-    // Unified-Tempo, Smooth Shifting-Angle Winter Snowfall (distinct soft bokeh flakes!)
-    vec3 compute_snow(vec2 uv, float t, float aspect) {
-        if (u_snow_amt <= 0.005) return vec3(0.0);
+    // Physical Turbulent Multi-Depth Snowfall Evaluator (Zero Grid, Zero Rigid Sheet!)
+    // Uses incommensurable scales, 3-neighbor track weaving, independent per-track fall speed,
+    // 2D turbulent eddy field, and organic tumbling ice-crystal aggregate silhouettes.
+    float eval_snow_layer(vec2 uv, float t, float aspect, float sc, float base_fall, float size_base, float density_keep, float seed_off, float soft_pow) {
+        vec2 turb = texture(u_cloud_tex, uv * 0.85 + vec2(t * 0.018, t * 0.032) + seed_off * 0.17).rg - 0.5;
+        float wind_amp = 0.014 + u_wind_amt * 0.024;
+        float breeze_int = (-cos(t * 0.085) / 0.085 * 0.65 - cos(t * 0.037 + 1.4) / 0.037 * 0.35) * wind_amp;
 
-        float base_fall = 0.038 * (1.0 + u_wind_amt * 0.16);
-        float wind_amp = 0.015 + u_wind_amt * 0.024;
-        // Analytical velocity + exact integral guarantees smooth breathing between L->R, straight down & R->L!
-        float vx_now = (sin(t * 0.095) * 0.68 + sin(t * 0.041 + 1.2) * 0.32) * wind_amp;
-        float x_disp = (-cos(t * 0.095) / 0.095 * 0.68 - cos(t * 0.041 + 1.2) / 0.041 * 0.32) * wind_amp;
+        float x_mean = (uv.x * aspect - breeze_int) * sc;
+        float ix = floor(x_mean);
+        float fx_base = fract(x_mean);
+        float acc = 0.0;
 
-        float tot = 0.0;
-        for (int l = 0; l < 3; ++l) {
-            float v_fall = (l == 0) ? base_fall * 0.88 : ((l == 1) ? base_fall * 1.00 : base_fall * 1.12);
-            float sc     = (l == 0) ? 38.0 : ((l == 1) ? 25.0 : 15.0);
-            float thresh = (l == 2) ? 0.88 : 0.74;
-            float r      = (l == 0) ? 0.030 : ((l == 1) ? 0.046 : 0.066);
-            float layer_a = (l == 2) ? 0.52 : ((l == 1) ? 0.42 : 0.32);
+        for (int dx = -1; dx <= 1; ++dx) {
+            float cx = ix + float(dx);
+            float h_tr = hash12(vec2(cx, seed_off * 13.7));
+            // Independent terminal velocity per vertical track (fast flakes overtake slow flakes!)
+            float v_track = base_fall * mix(0.66, 1.42, h_tr);
+            float y_coord = uv.y * sc + t * (v_track * sc) + h_tr * 37.0 + turb.y * 0.25;
+            float cy = floor(y_coord);
+            float fy = fract(y_coord);
 
-            vec2 sp = vec2((uv.x - x_disp) * aspect, uv.y + t * v_fall) * sc;
-            vec2 id = floor(sp);
-            vec2 f  = fract(sp) - 0.5;
-            float ex = hash12(id + float(l) * 47.3);
-            if (ex > thresh) {
-                // Keep flutter strictly inside cell margin (max offset 0.33 + r 0.066 < 0.50 -> zero popping!)
-                vec2 base_off = (hash22(id + float(l) * 13.7) - 0.5) * 0.44;
-                float ph = hash12(id + 19.7 + float(l) * 7.1) * 6.2831;
-                vec2 flutter = vec2(sin(t * 1.25 + ph) * 0.11, cos(t * 0.95 + ph * 1.3) * 0.04);
-                vec2 delta = f - (base_off + flutter);
+            vec2 cid = vec2(cx, cy);
+            float exist = hash12(cid + seed_off * 31.3);
+            if (exist < (1.0 - density_keep)) continue;
 
-                // Subtle velocity-aligned soft oval bokeh (unmistakably distinct from pinpoint stars!)
-                vec2 v_dir = normalize(vec2(vx_now * aspect, -v_fall));
-                vec2 v_perp = vec2(-v_dir.y, v_dir.x);
-                float d_along = dot(delta, v_dir) * 0.78;
-                float d_perp  = dot(delta, v_perp);
-                float d = length(vec2(d_perp, d_along));
+            vec2 rnd = hash22(cid + seed_off * 57.1);
+            float ph = rnd.x * 6.28318;
+            float sway_freq = 0.75 + rnd.y * 1.65;
+            float sway_amp  = 0.22 + fract(exist * 13.1) * 0.44;
+            float flutter_x = sin(t * sway_freq + ph) * sway_amp + cos(t * sway_freq * 0.57 - ph) * (sway_amp * 0.35);
+            float diff_drift = sin(t * (0.28 + h_tr * 0.45) + h_tr * 9.2) * 0.44 + flutter_x + turb.x * 0.42;
 
-                float flake = smoothstep(r, r * 0.22, d) * layer_a;
-                tot += flake * (0.72 + 0.28 * ex);
-            }
+            // Clamped softly inside dx in [-1, 0, +1] search span -> ZERO border clipping or popping!
+            float px = 0.5 + clamp((rnd.x - 0.5) * 0.42 + diff_drift * 0.68, -0.84, 0.84);
+            float py = 0.5 + (rnd.y - 0.5) * 0.48 + sin(t * (0.9 + rnd.x * 1.2) + ph * 1.7) * 0.08;
+
+            vec2 dv = vec2(fx_base - float(dx) - px, fy - py);
+            float rot = t * (0.8 + rnd.y * 2.0) + ph;
+            float tilt = 0.78 + 0.22 * abs(sin(t * (1.0 + rnd.x * 1.6) + ph));
+            vec2 rdv = mat2(cos(rot), -sin(rot), sin(rot), cos(rot)) * dv;
+            rdv.y /= tilt;
+
+            float ang = atan(rdv.y, rdv.x);
+            // Soft organic puffy oval contour (NO triangular/star-like 3- or 5-lobe spikes!)
+            float irr = 1.0 + 0.08 * cos(2.0 * ang + ph) + 0.05 * sin(2.0 * ang - rot);
+            float r = size_base * mix(0.45, 1.32, pow(fract(exist * 19.7), 1.5)) * irr;
+            float d = length(rdv);
+            float flake = pow(smoothstep(r, 0.0, d), soft_pow) * mix(0.42, 1.0, fract(exist * 7.7)) * (0.76 + 0.24 * tilt);
+            acc += flake;
         }
-        vec3 aurora_snow_col = (u_aurora_color_mode == 1) ? vec3(0.76, 0.56, 0.96)
-                             : (u_aurora_color_mode == 2) ? vec3(0.46, 0.84, 0.98)
-                             : vec3(0.48, 0.90, 0.70);
-        vec3 snow_tint = mix(vec3(0.62, 0.75, 0.92), aurora_snow_col, u_aurora_amt * 0.18);
-        return snow_tint * tot * u_snow_amt;
+        return acc;
+    }
+
+    vec3 snow_light_color(vec2 uv, float aspect, vec3 sky_col, vec2 moon_pos, vec2 torch_pos, vec3 torch_col, float torch_power, vec2 xmas_center) {
+        float sky_lum = clamp(dot(sky_col, vec3(0.25, 0.55, 0.20)), 0.0, 1.0);
+        vec3 aurora_col = (u_aurora_color_mode == 1) ? vec3(0.76, 0.56, 0.96)
+                        : (u_aurora_color_mode == 2) ? vec3(0.46, 0.84, 0.98)
+                        : vec3(0.48, 0.90, 0.70);
+        vec3 amb = mix(vec3(0.60, 0.74, 0.94), aurora_col, u_aurora_amt * 0.18) * (0.26 + 0.24 * sky_lum);
+
+        float d_moon = length((uv - moon_pos) * vec2(aspect, 1.0));
+        vec3 moon_sc = vec3(0.75, 0.88, 1.05) * exp(-d_moon * 4.2) * 0.35;
+
+        float d_torch = length((uv - torch_pos) * vec2(aspect, 1.0));
+        vec3 torch_sc = torch_col * exp(-d_torch * 6.8) * 0.95 * torch_power;
+
+        float d_xmas = length((uv - xmas_center) * vec2(aspect, 1.0));
+        vec3 xmas_sc = vec3(1.00, 0.72, 0.32) * exp(-d_xmas * 5.8) * 0.62 * u_show_christmas_tree;
+        return amb + moon_sc + torch_sc + xmas_sc;
     }
 
     vec3 compute_rain(vec2 uv, float t, float aspect, vec2 torch_pos, vec3 torch_hue) {
@@ -1312,13 +1381,13 @@
 
             water_col *= (0.86 + 0.14 * smoothstep(0.0, 0.020, y_dist));
 
-            // Seamless atmospheric 5-tap blur horizon blend (eliminates razor 1px horizon line!)
-            float h_blend = smoothstep(horizon_y - 0.014, horizon_y + 0.006, uv.y);
+            // Tightened seamless atmospheric 5-tap blur horizon blend (keeps lower mountain slopes crisp!)
+            float h_blend = smoothstep(horizon_y - 0.009, horizon_y + 0.004, uv.y);
             col = mix(water_col, sky_col, h_blend);
 
-            float h_band = 1.0 - smoothstep(0.0, 0.026, abs(uv.y - horizon_y));
+            float h_band = 1.0 - smoothstep(0.0, 0.011, abs(uv.y - horizon_y));
             if (h_band > 0.001) {
-                vec2 hb_off = vec2(0.0, 0.0065);
+                vec2 hb_off = vec2(0.0, 0.0030);
                 vec3 sky_blur = (
                     sky_col * 0.30 +
                     texture(u_scene_tex, clamp(uv + hb_off, 0.002, 0.998)).rgb * 0.22 +
@@ -1330,41 +1399,46 @@
             }
         }
 
-        // Distant Nordic Fjord Hamlet (Center-Left Mountain Cove) & Rippled Far-Water Reflection
+        // Distant Terraced Alpine Valley Town (Shifted Left, +25% Larger, Nestled Inside Mountain Slope!)
         if (u_show_distant_town > 0.5) {
-            vec2 h_size = vec2(0.106 / max(0.75, aspect / 1.7778), 0.030);
-            vec2 h_orig = vec2(0.270 - u_parallax.x * 0.015, horizon_y - 0.0038);
-            float h_vis = (1.0 - u_fog_amt * 0.52) * (1.0 - u_rain_heavy * 0.45) * (1.0 - u_snow_amt * 0.14);
+            vec2 h_size = vec2(0.133 / max(0.75, aspect / 1.7778), 0.038);
+            vec2 h_orig = vec2(0.168 - u_parallax.x * 0.013, horizon_y + 0.0035);
+            float h_vis = (1.0 - u_fog_amt * 0.52) * (1.0 - u_rain_heavy * 0.45) * (1.0 - u_snow_amt * 0.12);
             vec2 h_uv = (uv - h_orig) / h_size;
 
-            // Subtle warm atmospheric cove glow right along waterline
-            if (h_uv.x > -0.18 && h_uv.x < 1.18 && h_uv.y > -0.35 && h_uv.y < 1.35) {
-                float cove_glow = exp(-length((h_uv - vec2(0.5, 0.18)) * vec2(1.0, 2.2)) * 3.0) * 0.042 * h_vis;
-                col += vec3(1.0, 0.66, 0.28) * cove_glow;
+            // Sample exact mountain ridge height so town is strictly embedded inside the mountain silhouette!
+            float m_u1 = fract(uv.x + u_parallax.x * 0.010);
+            float m_u2 = fract(uv.x + u_parallax.x * 0.015);
+            float top1 = horizon_y + texture(u_mountain_tex, vec2(m_u1, 0.125)).g / 5.0;
+            float top2 = horizon_y + texture(u_mountain_tex, vec2(m_u2, 0.125)).b / 5.0;
+            float m_mask = smoothstep(max(top1, top2) + 0.001, max(top1, top2) - 0.005, uv.y);
+
+            // Warm snow-valley bounce light illuminating the snowy mountain slope pocket around the chalets!
+            if (h_uv.x > -0.20 && h_uv.x < 1.20 && h_uv.y > -0.25 && h_uv.y < 1.35) {
+                float vg = exp(-length((h_uv - vec2(0.50, 0.32)) * vec2(1.15, 1.85)) * 2.5);
+                col += vec3(1.00, 0.66, 0.28) * vg * (0.045 + 0.035 * u_snow_amt) * m_mask * h_vis;
             }
 
             if (h_uv.x >= 0.0 && h_uv.x <= 1.0 && h_uv.y >= 0.0 && h_uv.y <= 1.0) {
                 vec4 ht = texture(u_hamlet_tex, h_uv);
-                if (ht.a > 0.02) {
-                    vec3 haze_col = mix(vec3(0.024, 0.044, 0.080), vec3(0.046, 0.076, 0.124), u_snow_amt) * mix(1.0, 0.55, u_rain_heavy);
-                    vec3 roof_snow = vec3(0.28, 0.39, 0.55) * ht.g * u_snow_amt;
-                    vec3 sil_base = vec3(ht.r * 0.26, ht.r * 0.24, ht.r * 0.30) + roof_snow;
-                    float haze_mix = clamp(mix(0.58, 0.80, max(u_fog_amt, u_snow_amt * 0.45)), 0.58, 0.86);
-                    vec3 sil_col = mix(sil_base, haze_col, haze_mix);
-                    float base_seat = smoothstep(0.0, 0.10, h_uv.y);
-                    col = mix(col, sil_col, ht.a * 0.90 * mix(0.65, 1.0, base_seat));
+                if (ht.a > 0.02 && m_mask > 0.01) {
+                    vec3 haze_col = mix(vec3(0.028, 0.048, 0.086), vec3(0.056, 0.088, 0.138), u_snow_amt) * mix(1.0, 0.55, u_rain_heavy);
+                    vec3 roof_snow = vec3(0.32, 0.44, 0.62) * ht.g * (0.35 + 0.65 * u_snow_amt);
+                    vec3 sil_base = mix(sky_col, vec3(ht.r * 0.28, ht.r * 0.26, ht.r * 0.32), 0.58) + roof_snow * 0.42;
+                    vec3 sil_col = mix(sil_base, haze_col, clamp(mix(0.42, 0.68, max(u_fog_amt, u_snow_amt * 0.35)), 0.40, 0.78));
+                    col = mix(col, sil_col, ht.a * 0.68 * m_mask);
 
                     if (ht.b > 0.02) {
-                        float wid = floor(h_uv.x * 48.0) + floor(h_uv.y * 16.0) * 53.0;
+                        float wid = floor(h_uv.x * 52.0) + floor(h_uv.y * 20.0) * 59.0;
                         float live = 0.78 + 0.22 * sin(u_time * (0.18 + hash11(wid) * 0.25) + wid * 2.1);
                         live *= (0.93 + 0.07 * sin(u_time * 3.4 + wid * 5.7));
                         vec3 win_col = mix(vec3(1.00, 0.58, 0.20), vec3(1.00, 0.78, 0.42), hash11(wid + 9.3));
-                        col += win_col * pow(ht.b, 1.10) * live * h_vis * 1.08;
+                        col += win_col * pow(ht.b, 1.08) * live * h_vis * m_mask * 1.15;
                     }
                 }
-            } else if (uv.y < horizon_y && uv.y > horizon_y - 0.052) {
+            } else if (uv.y < horizon_y && uv.y > horizon_y - 0.058) {
                 float y_dist = horizon_y - uv.y;
-                vec2 r_huv = vec2((uv.x + wN.x * 0.045 - h_orig.x) / h_size.x, (y_dist * 0.78 + wN.y * 0.012) / h_size.y);
+                vec2 r_huv = vec2((uv.x + wN.x * 0.048 - h_orig.x) / h_size.x, (y_dist * 0.82 + wN.y * 0.012) / h_size.y);
                 if (r_huv.x >= -0.04 && r_huv.x <= 1.04 && r_huv.y >= 0.0 && r_huv.y <= 1.0) {
                     float eb = (
                         texture(u_hamlet_tex, clamp(r_huv, 0.0, 1.0)).b * 0.44 +
@@ -1372,9 +1446,9 @@
                         texture(u_hamlet_tex, clamp(r_huv - vec2(0.014, 0.0), 0.0, 1.0)).b * 0.28
                     );
                     if (eb > 0.01) {
-                        float r_fade = exp(-y_dist * 60.0) * smoothstep(0.0, 0.004, y_dist);
+                        float r_fade = exp(-y_dist * 56.0) * smoothstep(0.0, 0.004, y_dist);
                         float shimmer = 0.65 + 0.35 * sin(wN.y * 145.0 + u_time * 1.8);
-                        col += vec3(1.00, 0.68, 0.30) * eb * r_fade * shimmer * h_vis * 0.48;
+                        col += vec3(1.00, 0.68, 0.30) * eb * r_fade * shimmer * h_vis * 0.50;
                     }
                 }
             }
@@ -1407,11 +1481,21 @@
             }
         }
 
-        // Leaves, Rain & Snow
+        // Leaves, Rain & Depth Zone 2: Midground Lake Snow (OCCLUDED behind foreground pines & Christmas tree!)
         vec4 leaves = compute_leaves(uv, u_time, aspect);
         if (leaves.a > 0.01) col = mix(col, leaves.rgb, leaves.a);
         col += compute_rain(uv, u_time, aspect, torch_pos, torch_col);
-        col += compute_snow(uv, u_time, aspect);
+
+        vec2 x_center = x_orig + x_size * 0.50;
+        vec3 s_light = vec3(0.0);
+        if (u_snow_amt > 0.005) {
+            s_light = snow_light_color(uv, aspect, sky_col, moon_pos, torch_pos, torch_col, torch_power, x_center);
+            float mid_snow =
+                eval_snow_layer(uv, u_time, aspect, 34.9, 0.032, 0.072, 0.24, 4.1, 1.30) * 0.52 +
+                eval_snow_layer(uv, u_time, aspect, 24.1, 0.044, 0.088, 0.18, 7.7, 1.30) * 0.60 +
+                eval_snow_layer(uv, u_time, aspect, 16.7, 0.058, 0.106, 0.12, 11.3, 1.40) * 0.66;
+            col += s_light * min(1.18, mid_snow) * u_snow_amt;
+        }
 
         // Subtle feathered shallow-water darkening skirt strictly along shoreline banks (NO halo on torch or rock!)
         if (uv.y < horizon_y) {
@@ -1465,6 +1549,14 @@
 
         // Live GPU Torch Flame & Rising Embers
         col += compute_torch_flame(uv, torch_pos, u_time, aspect, hard_weather, mid_pulse);
+
+        // Depth Zone 3: Sparse Out-of-Focus Near-Camera Snow Bokeh (whisper-soft, never plastered on top!)
+        if (u_snow_amt > 0.005) {
+            float near_snow = eval_snow_layer(uv, u_time, aspect, 11.3, 0.072, 0.126, 0.08, 17.9, 1.55);
+            if (near_snow > 0.002) {
+                col += (s_light * 0.85 + vec3(0.06, 0.08, 0.12)) * near_snow * 0.56 * u_snow_amt;
+            }
+        }
 
         fragColor = vec4(col * u_hdr_scale, 1.0);
     }`;

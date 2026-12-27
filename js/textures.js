@@ -1110,16 +1110,18 @@
     }
 
     // ========================================================================
-    // 9. Distant Nordic Fjord Hamlet Texture (512×128 RGBA8, un-premultiplied)
-    //    Channel packing:
-    //      R: Dark cabin/pine/pier albedo (12..55)
-    //      G: Upward-facing roof/shore snow-cap mask (0..245)
-    //      B: Warm window & pier lamppost emissive mask (0..255, ~20–22 tiny spots)
-    //      A: Anti-aliased silhouette opacity (0 sky, feathered at waterline/ends)
+    // 9. Distant Terraced Alpine Valley Village Texture (512×160 RGBA8)
+    //    NO flat dark horizontal baseline bar — individual snow-roofed chalets,
+    //    winding hillside lamps & pines nestle directly INTO the mountain valley!
+    //    Channel packing (un-premultiplied, flipY -> v=0 base, v=1 upper slope):
+    //      R: Timber/stone chalet & conifer albedo (28..72)
+    //      G: Roof snow-cap & local snow-mound mask (0..255)
+    //      B: Warm window & hillside lane lamp emissive mask (0..255, ~26–30 spots)
+    //      A: Soft silhouette opacity (0 everywhere between clusters!)
     // ========================================================================
     function createDistantHamletTexture(gl) {
-        const W = 512, H = 128;
-        const rng = createRng(641928);
+        const W = 512, H = 160;
+        const rng = createRng(827361);
 
         const silCan = document.createElement('canvas'); silCan.width = W; silCan.height = H;
         const snowCan = document.createElement('canvas'); snowCan.width = W; snowCan.height = H;
@@ -1128,13 +1130,12 @@
         const nCtx = snowCan.getContext('2d');
         const eCtx = emitCan.getContext('2d');
 
-        // Helper: shoreline cove elevation curve (rises gently behind hamlet, tapers at ends)
         function drawPine(x, baseY, h, w) {
-            sCtx.fillStyle = 'rgb(15,15,15)';
+            sCtx.fillStyle = 'rgb(30,30,30)';
             const tiers = 5;
             for (let t = 0; t < tiers; t++) {
                 const frac = t / tiers;
-                const ty = baseY - h * (0.20 + frac * 0.78);
+                const ty = baseY - h * (0.18 + frac * 0.80);
                 const tw = w * (1.0 - frac * 0.72);
                 const th = h * 0.34;
                 sCtx.beginPath();
@@ -1144,42 +1145,50 @@
                 sCtx.closePath();
                 sCtx.fill();
 
-                nCtx.strokeStyle = 'rgb(165,165,165)';
-                nCtx.lineWidth = 1.4;
+                nCtx.strokeStyle = 'rgb(190,190,190)';
+                nCtx.lineWidth = 1.5;
                 nCtx.beginPath();
-                nCtx.moveTo(x - tw * 0.38, ty + th * 0.25);
+                nCtx.moveTo(x - tw * 0.38, ty + th * 0.24);
                 nCtx.lineTo(x, ty - th * 0.44);
-                nCtx.lineTo(x + tw * 0.38, ty + th * 0.25);
+                nCtx.lineTo(x + tw * 0.38, ty + th * 0.24);
                 nCtx.stroke();
             }
-            sCtx.fillRect(x - 1, baseY - h * 0.22, 2, h * 0.22);
+            sCtx.fillRect(x - 1, baseY - h * 0.20, 2, h * 0.20);
         }
 
-        function drawCabin(x, baseY, w, wallH, roofH, shade, windows) {
-            // Dark timber / Nordic rorbuer wall
+        function drawChalet(x, baseY, w, wallH, roofH, shade, windows) {
+            // Soft tiny snowbank cushion right under chalet foundation (blends into mountain slope!)
+            const sg = nCtx.createRadialGradient(x + w * 0.5, baseY + 1, 2, x + w * 0.5, baseY + 1, w * 0.82);
+            sg.addColorStop(0.0, 'rgba(215,215,215,0.85)');
+            sg.addColorStop(1.0, 'rgba(215,215,215,0.0)');
+            nCtx.fillStyle = sg;
+            nCtx.fillRect(x - w * 0.4, baseY - 4, w * 1.8, 12);
+
+            // Warm timber / stone chalet body
             sCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
             sCtx.fillRect(x, baseY - wallH, w, wallH);
 
-            // Pitched gable roof
-            sCtx.fillStyle = `rgb(${Math.max(12, shade - 10)},${Math.max(12, shade - 10)},${Math.max(12, shade - 10)})`;
+            // Steep pitched alpine/nordic gable roof
+            sCtx.fillStyle = `rgb(${Math.max(24, shade - 10)},${Math.max(24, shade - 10)},${Math.max(24, shade - 10)})`;
             sCtx.beginPath();
-            sCtx.moveTo(x - 2, baseY - wallH + 1);
+            sCtx.moveTo(x - 2.5, baseY - wallH + 1);
             sCtx.lineTo(x + w * 0.5, baseY - wallH - roofH);
-            sCtx.lineTo(x + w + 2, baseY - wallH + 1);
+            sCtx.lineTo(x + w + 2.5, baseY - wallH + 1);
             sCtx.closePath();
             sCtx.fill();
 
-            // Crisp roof snow cap (2–3px thick along pitched roof slopes)
-            nCtx.strokeStyle = 'rgb(235,235,235)';
-            nCtx.lineWidth = 2.6;
+            // Heavy winter snow blanket on roof slopes
+            nCtx.strokeStyle = 'rgb(245,245,245)';
+            nCtx.lineWidth = 3.0;
             nCtx.lineCap = 'round';
+            nCtx.lineJoin = 'round';
             nCtx.beginPath();
-            nCtx.moveTo(x - 1.5, baseY - wallH + 0.5);
+            nCtx.moveTo(x - 2.0, baseY - wallH + 0.5);
             nCtx.lineTo(x + w * 0.5, baseY - wallH - roofH + 0.5);
-            nCtx.lineTo(x + w + 1.5, baseY - wallH + 0.5);
+            nCtx.lineTo(x + w + 2.0, baseY - wallH + 0.5);
             nCtx.stroke();
 
-            // Tiny crisp warm cabin windows (2x2 to 3x2 px)
+            // Crisp warm glowing windows (2x2 to 3x2 px)
             for (const win of windows) {
                 const wx = Math.round(x + w * win.fx);
                 const wy = Math.round(baseY - wallH * win.fy);
@@ -1189,113 +1198,97 @@
             }
         }
 
-        // Low organic snowy shoreline bank across cove
-        sCtx.fillStyle = 'rgb(18,18,18)';
-        sCtx.beginPath();
-        sCtx.moveTo(22, H);
-        sCtx.bezierCurveTo(60, 114, 150, 108, 250, 106);
-        sCtx.bezierCurveTo(340, 108, 420, 112, 488, H);
-        sCtx.lineTo(22, H);
-        sCtx.closePath();
-        sCtx.fill();
+        function drawLamp(x, y, b) {
+            const v = Math.round(b);
+            eCtx.fillStyle = `rgb(${v},${v},${v})`;
+            eCtx.fillRect(Math.round(x), Math.round(y), 2, 2);
+        }
 
-        nCtx.fillStyle = 'rgb(210,210,210)';
-        nCtx.beginPath();
-        nCtx.moveTo(32, H - 5);
-        nCtx.bezierCurveTo(90, 114, 180, 109, 258, 108);
-        nCtx.bezierCurveTo(340, 110, 415, 114, 476, H - 5);
-        nCtx.lineTo(476, H - 1);
-        nCtx.lineTo(32, H - 1);
-        nCtx.closePath();
-        nCtx.fill();
-
-        // Back-row foothill conifers framing the cove organically
-        const backPines = [
-            [52, 120, 22, 10], [66, 118, 28, 12], [116, 112, 24, 10],
-            [158, 110, 20, 9], [192, 110, 26, 11], [204, 111, 18, 8],
-            [232, 108, 24, 10], [282, 109, 22, 10], [312, 111, 20, 9],
-            [358, 114, 24, 10], [372, 115, 18, 8], [412, 116, 22, 10],
-            [448, 118, 24, 11], [462, 120, 18, 8], [136, 111, 17, 8],
-            [296, 110, 16, 7]
+        // --- Scattered alpine conifers tucked naturally around all 3 terraced tiers ---
+        const pines = [
+            // Lower edges & gaps
+            [52, 146, 20, 9], [68, 140, 24, 11], [108, 134, 18, 8], [156, 138, 22, 10],
+            [202, 136, 19, 9], [268, 140, 23, 10], [326, 134, 18, 8], [382, 139, 24, 11],
+            [438, 145, 22, 10], [454, 148, 17, 8],
+            // Mid valley pockets
+            [118, 116, 20, 9], [164, 108, 23, 10], [218, 112, 18, 8], [284, 110, 21, 9],
+            [338, 112, 19, 9], [392, 118, 22, 10], [362, 104, 16, 7],
+            // Upper valley fold framing
+            [158, 84, 17, 8], [202, 78, 19, 8], [296, 80, 18, 8], [336, 88, 16, 7],
+            [224, 70, 15, 7], [272, 72, 15, 7]
         ];
-        for (const p of backPines) drawPine(p[0], p[1], p[2], p[3]);
+        for (const p of pines) drawPine(p[0], p[1], p[2], p[3]);
 
-        // Cluster 1 (Left-side waterfront rorbuer cabins: x = 75..185)
-        drawCabin(78,  121, 20, 11, 8,  44, [{ fx: 0.25, fy: 0.62, b: 215 }, { fx: 0.65, fy: 0.62, b: 175 }]);
-        drawCabin(103, 120, 26, 13, 9,  52, [{ fx: 0.22, fy: 0.65, b: 245, w: 3 }, { fx: 0.68, fy: 0.58, b: 160 }]);
-        drawCabin(139, 118, 18, 10, 7,  36, [{ fx: 0.38, fy: 0.60, b: 195 }]);
-        drawCabin(162, 120, 22, 12, 8,  48, [{ fx: 0.26, fy: 0.62, b: 220 }, { fx: 0.62, fy: 0.64, b: 145 }]);
+        // --- Tier 3: Upper Valley-Fold Outliers (smaller, climbing gently into saddle) ---
+        drawChalet(170, 84, 14, 7, 5, 58, [{ fx: 0.35, fy: 0.60, b: 175 }]);
+        drawChalet(210, 76, 16, 8, 6, 62, [{ fx: 0.28, fy: 0.58, b: 195 }, { fx: 0.66, fy: 0.58, b: 145 }]);
+        drawChalet(274, 78, 15, 8, 6, 60, [{ fx: 0.36, fy: 0.62, b: 185 }]);
+        drawChalet(314, 86, 13, 7, 5, 56, [{ fx: 0.34, fy: 0.58, b: 165 }]);
 
-        // Cluster 2 (Center cove: understated Nordic wooden chapel spire + 2 waterfront houses: x = 215..315)
-        drawCabin(214, 118, 24, 12, 9,  46, [{ fx: 0.25, fy: 0.62, b: 235 }, { fx: 0.64, fy: 0.62, b: 185 }]);
-        // Slender wooden chapel nave & spire (tip at y=66 -> ~13px tall at 1080p)
-        sCtx.fillStyle = 'rgb(34,34,34)';
-        sCtx.fillRect(247, 100, 18, 18);
+        // --- Tier 2: Mid Mountain-Valley Pocket (terraced chalets + slender chapel spire) ---
+        drawChalet(122, 114, 20, 10, 7, 54, [{ fx: 0.28, fy: 0.62, b: 205 }, { fx: 0.64, fy: 0.62, b: 155 }]);
+        drawChalet(170, 106, 22, 11, 8, 64, [{ fx: 0.22, fy: 0.64, b: 225, w: 3 }, { fx: 0.66, fy: 0.58, b: 170 }]);
+        drawChalet(200, 116, 19, 10, 7, 52, [{ fx: 0.35, fy: 0.60, b: 190 }]);
+
+        // Understated mountain valley chapel (nave y=96..112, steeple tip y=64)
+        sCtx.fillStyle = 'rgb(48,48,48)';
+        sCtx.fillRect(237, 96, 18, 16);
         sCtx.beginPath();
-        sCtx.moveTo(245, 101);
-        sCtx.lineTo(256, 86);
-        sCtx.lineTo(267, 101);
-        sCtx.closePath();
-        sCtx.fill();
-        sCtx.fillRect(253, 82, 6, 16);
+        sCtx.moveTo(234, 97); sCtx.lineTo(246, 82); sCtx.lineTo(258, 97);
+        sCtx.closePath(); sCtx.fill();
+        sCtx.fillRect(243, 78, 6, 16);
         sCtx.beginPath();
-        sCtx.moveTo(252, 83);
-        sCtx.lineTo(256, 66);
-        sCtx.lineTo(260, 83);
-        sCtx.closePath();
-        sCtx.fill();
-        nCtx.strokeStyle = 'rgb(225,225,225)';
-        nCtx.lineWidth = 2.0;
-        nCtx.beginPath();
-        nCtx.moveTo(246, 100); nCtx.lineTo(256, 87); nCtx.lineTo(266, 100);
-        nCtx.stroke();
-        eCtx.fillStyle = 'rgb(235,235,235)';
-        eCtx.fillRect(255, 107, 2, 3);
-        eCtx.fillStyle = 'rgb(190,190,190)';
-        eCtx.fillRect(251, 108, 2, 2);
-        eCtx.fillRect(259, 108, 2, 2);
+        sCtx.moveTo(242, 79); sCtx.lineTo(246, 64); sCtx.lineTo(250, 79);
+        sCtx.closePath(); sCtx.fill();
+        nCtx.strokeStyle = 'rgb(240,240,240)'; nCtx.lineWidth = 2.4;
+        nCtx.beginPath(); nCtx.moveTo(235, 96); nCtx.lineTo(246, 83); nCtx.lineTo(257, 96); nCtx.stroke();
+        eCtx.fillStyle = 'rgb(245,245,245)'; eCtx.fillRect(245, 101, 2, 3);
+        eCtx.fillStyle = 'rgb(195,195,195)'; eCtx.fillRect(241, 103, 2, 2); eCtx.fillRect(249, 103, 2, 2);
 
-        drawCabin(278, 119, 28, 14, 10, 50, [{ fx: 0.18, fy: 0.66, b: 250, w: 3 }, { fx: 0.56, fy: 0.64, b: 190 }, { fx: 0.78, fy: 0.64, b: 150 }]);
+        drawChalet(288, 108, 22, 11, 8, 66, [{ fx: 0.24, fy: 0.62, b: 235 }, { fx: 0.66, fy: 0.62, b: 180 }]);
+        drawChalet(340, 114, 19, 10, 7, 56, [{ fx: 0.30, fy: 0.60, b: 210 }]);
+        drawChalet(376, 118, 20, 10, 7, 52, [{ fx: 0.26, fy: 0.62, b: 195 }, { fx: 0.66, fy: 0.62, b: 150 }]);
 
-        // Low slender wooden pier/jetty on right-center (x = 310..375, y = 119..124)
-        sCtx.fillStyle = 'rgb(22,22,22)';
-        sCtx.fillRect(308, 119, 68, 3);
-        for (let px = 312; px <= 374; px += 12) sCtx.fillRect(px, 120, 2, 5);
-        nCtx.fillStyle = 'rgb(185,185,185)';
-        nCtx.fillRect(309, 118, 66, 1.5);
-        // 2 tiny warm post pinpoints + 1 faint harbor beacon at tip
-        eCtx.fillStyle = 'rgb(210,210,210)'; eCtx.fillRect(326, 116, 2, 2);
-        eCtx.fillStyle = 'rgb(220,220,220)'; eCtx.fillRect(350, 116, 2, 2);
-        eCtx.fillStyle = 'rgb(255,255,255)'; eCtx.fillRect(373, 115, 2, 2);
+        // --- Tier 1: Lower Mountain-Foot Fan (curved, staggered — ZERO flat bar!) ---
+        drawChalet(62,  144, 20, 10, 7, 50, [{ fx: 0.26, fy: 0.62, b: 220 }, { fx: 0.64, fy: 0.62, b: 165 }]);
+        drawChalet(116, 136, 25, 12, 9, 68, [{ fx: 0.20, fy: 0.64, b: 250, w: 3 }, { fx: 0.64, fy: 0.58, b: 175 }]);
+        drawChalet(166, 142, 18, 9,  7, 46, [{ fx: 0.36, fy: 0.60, b: 190 }]);
+        drawChalet(214, 134, 26, 13, 10, 70, [{ fx: 0.18, fy: 0.66, b: 245, w: 3 }, { fx: 0.54, fy: 0.62, b: 205 }, { fx: 0.76, fy: 0.62, b: 145 }]);
+        drawChalet(276, 142, 22, 11, 8, 58, [{ fx: 0.26, fy: 0.62, b: 230 }, { fx: 0.66, fy: 0.64, b: 160 }]);
+        drawChalet(336, 138, 24, 12, 9, 62, [{ fx: 0.24, fy: 0.62, b: 240 }, { fx: 0.66, fy: 0.60, b: 175 }]);
+        drawChalet(398, 144, 20, 10, 7, 48, [{ fx: 0.32, fy: 0.62, b: 215 }, { fx: 0.68, fy: 0.60, b: 155 }]);
 
-        // Cluster 3 (Small right cove cabins: x = 380..445)
-        drawCabin(382, 121, 22, 11, 8,  42, [{ fx: 0.30, fy: 0.62, b: 210 }, { fx: 0.68, fy: 0.62, b: 165 }]);
-        drawCabin(416, 122, 20, 10, 7,  38, [{ fx: 0.42, fy: 0.58, b: 185 }]);
-        // One subtle shoreline path lamp between Cluster 1 & Cluster 2
-        eCtx.fillStyle = 'rgb(200,200,200)'; eCtx.fillRect(198, 113, 2, 2);
+        // --- Winding hillside switchback lane lamps (climbing from foot into valley pocket) ---
+        drawLamp(150, 132, 205);
+        drawLamp(190, 124, 195);
+        drawLamp(228, 118, 220);
+        drawLamp(266, 122, 200);
+        drawLamp(312, 128, 190);
+        drawLamp(258, 94,  180);
+        drawLamp(234, 84,  165);
 
-        // Pack into raw RGBA8 Uint8Array flipped vertically so v=0 is bottom waterline!
+        // Pack into raw RGBA8 Uint8Array flipped vertically so v=0 is bottom foothill base!
         const silD = sCtx.getImageData(0, 0, W, H).data;
         const snoD = nCtx.getImageData(0, 0, W, H).data;
         const emiD = eCtx.getImageData(0, 0, W, H).data;
         const out = new Uint8Array(W * H * 4);
 
         for (let y = 0; y < H; y++) {
-            const dstY = H - 1 - y; // flipY: bottom waterline -> v=0
-            const shoreFade = y > 120 ? clamp01(1.0 - (y - 120) / 7.5) : 1.0;
+            const dstY = H - 1 - y;
+            const bottomFade = y > 148 ? clamp01(1.0 - (y - 148) / 11.0) : 1.0;
             for (let x = 0; x < W; x++) {
                 const si = (y * W + x) * 4;
                 const di = (dstY * W + x) * 4;
-                const endFade = x < 36 ? smoothstep(6, 36, x) : (x > W - 36 ? smoothstep(W - 6, W - 36, x) : 1.0);
+                const endFade = x < 42 ? smoothstep(10, 42, x) : (x > W - 42 ? smoothstep(W - 10, W - 42, x) : 1.0);
                 const silA = silD[si + 3] / 255.0;
                 const emiVal = emiD[si];
                 const snoVal = snoD[si] * (snoD[si + 3] / 255.0);
-                const finalA = clamp01(Math.max(silA, emiVal > 0 ? 0.85 : 0.0) * shoreFade * endFade);
+                const finalA = clamp01(Math.max(silA, emiVal > 0 ? 0.90 : 0.0) * bottomFade * endFade);
 
-                out[di + 0] = silD[si];                       // R: dark structure albedo
-                out[di + 1] = Math.round(clamp01(snoVal / 255.0) * 255); // G: roof/shore snow mask
-                out[di + 2] = Math.round(clamp01((emiVal / 255.0) * endFade * (0.94 + rng() * 0.06)) * 255); // B: emissive lights
-                out[di + 3] = Math.round(finalA * 255);       // A: clean silhouette alpha
+                out[di + 0] = silD[si];
+                out[di + 1] = Math.round(clamp01(snoVal / 255.0) * 255);
+                out[di + 2] = Math.round(clamp01((emiVal / 255.0) * endFade * (0.93 + rng() * 0.07)) * 255);
+                out[di + 3] = Math.round(finalA * 255);
             }
         }
         return createTexture2D(gl, W, H, out, gl.CLAMP_TO_EDGE, gl.CLAMP_TO_EDGE, gl.LINEAR);

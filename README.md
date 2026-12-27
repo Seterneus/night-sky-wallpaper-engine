@@ -1,4 +1,4 @@
-# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.3)
+# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.4)
 ### Cinematic Multi-Pass WebGL 2.0 Wallpaper Engine Experience & Live Web Demo
 
 [![Live Web Demo](https://img.shields.io/badge/🌐%20Live%20Demo-Run%20in%20Browser-success?style=for-the-badge&logo=googlechrome&logoColor=white)](https://seterneus.github.io/night-sky-wallpaper-engine/)
@@ -15,6 +15,17 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 
 👉 **[Launch Live Web Demo (GitHub Pages)](https://seterneus.github.io/night-sky-wallpaper-engine/)**  
 *(Works on Windows, macOS, Linux, iPhone, iPad, and Android — zero external dependencies)*
+
+---
+
+## ✨ What's New in v2.4 (Physical Turbulent Snowfall & Terraced Alpine Valley Village)
+
+* **❄️ True Independent, Multi-Depth Turbulent Snowfall**:
+  * Replaced the locked-sheet grid snow with **6 incommensurable sublayers** using **3-neighbor cross-track weaving**, per-track independent fall velocities (`0.66×–1.42×`) so flakes naturally overtake each other, individual flutter phases, and a 2D turbulent eddy field.
+  * **3D depth occlusion**: distant misty valley snow falls behind nearer mountain foothills; midground lake snow falls behind the foreground pines, torch, and Christmas tree; only a sparse whisper-soft foreground bokeh layer drifts in front.
+  * Local nocturnal light scattering softly illuminates snowflakes near the warm torch, glowing Christmas tree, and moon while keeping dark corners quiet and natural.
+* **🏔️ Mountain-Embedded Terraced Alpine Valley Village** *(toggleable via `[D]` or `show_distant_town`)*:
+  * Enlarged by **+25%**, shifted left into the snowy mountain valley bowl, and rebuilt into **3 staggered hillside tiers** (no flat bar on the water!) with snow-blanketed pitched chalets, a slender chapel spire, scattered alpine conifers, winding lane lamps, warm snow-valley bounce light, and delicate far-lake reflections.
 
 ---
 
