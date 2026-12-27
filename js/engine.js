@@ -117,11 +117,11 @@
     const uComp = getUniforms(progComp, [
         'u_scene_tex', 'u_cloud_tex',
         'u_fg_left_albedo', 'u_fg_left_data', 'u_fg_right_albedo', 'u_fg_right_data',
-        'u_xmas_albedo', 'u_xmas_data',
+        'u_xmas_albedo', 'u_xmas_data', 'u_hamlet_tex',
         'u_resolution', 'u_time', 'u_hdr_scale',
         'u_rain_light', 'u_rain_heavy', 'u_snow_amt', 'u_wind_amt', 'u_fog_amt',
         'u_aurora_amt', 'u_aurora_color_mode',
-        'u_storm_purple_torch', 'u_show_fireflies', 'u_show_leaves', 'u_show_christmas_tree',
+        'u_storm_purple_torch', 'u_show_fireflies', 'u_show_leaves', 'u_show_christmas_tree', 'u_show_distant_town',
         'u_audio_mode', 'u_audio_bass', 'u_audio_mid', 'u_audio_high',
         'u_lightning', 'u_lightning_pos', 'u_parallax', 'u_left_torch_uv', 'u_transition_blur'
     ]);
@@ -244,11 +244,12 @@
     let mouse_parallax_enabled = true;
     let storm_purple_torch = true;
     let show_fireflies = true;
-    let show_falling_leaves = true;
+    let show_falling_leaves = false;
     let shooting_stars_enabled = true;
     let owl_enabled = true;
     let show_christmas_tree = true;
     let show_santa = true;
+    let show_distant_town = true;
     let christmas_sounds_enabled = true;
     let targetFps = 0; // 0 = uncapped (native VSync)
 
@@ -687,6 +688,8 @@
         if (elQ) elQ.innerText = `Quality: ${qLabels[qualityPreset]} [Q]`;
         const elTree = document.getElementById('btn-xmas-tree');
         if (elTree) elTree.classList.toggle('active', show_christmas_tree);
+        const elTown = document.getElementById('btn-distant-town');
+        if (elTown) elTown.classList.toggle('active', show_distant_town);
         const elXAudio = document.getElementById('btn-xmas-audio');
         if (elXAudio) elXAudio.classList.toggle('active', christmas_sounds_enabled);
         for (let i = 0; i <= 6; i++) {
@@ -697,6 +700,11 @@
 
     function toggleChristmasTree() {
         show_christmas_tree = !show_christmas_tree;
+        refreshControlLabels();
+    }
+
+    function toggleDistantTown() {
+        show_distant_town = !show_distant_town;
         refreshControlLabels();
     }
 
@@ -763,6 +771,7 @@
     window.triggerOwlFlight = triggerOwlFlight;
     window.triggerSantaFlight = triggerSantaFlight;
     window.toggleChristmasTree = toggleChristmasTree;
+    window.toggleDistantTown = toggleDistantTown;
     window.toggleChristmasSounds = toggleChristmasSounds;
     window.toggleMenu = toggleMenu;
     window.toggleAudio = toggleAudio;
@@ -787,6 +796,7 @@
         else if (k === 'o') triggerOwlFlight();
         else if (k === 'c') triggerSantaFlight();
         else if (k === 'x') toggleChristmasTree();
+        else if (k === 'd') toggleDistantTown();
         else if (k === 'm') toggleAudio();
         else if (k === 'b' || k === 'h') toggleMenu();
     });
@@ -826,6 +836,7 @@
             if (properties.owl_silhouette) owl_enabled = !!properties.owl_silhouette.value;
             if (properties.show_christmas_tree) show_christmas_tree = !!properties.show_christmas_tree.value;
             if (properties.show_santa) show_santa = !!properties.show_santa.value;
+            if (properties.show_distant_town !== undefined) show_distant_town = !!properties.show_distant_town.value;
             if (properties.christmas_sounds !== undefined) {
                 christmas_sounds_enabled = !!properties.christmas_sounds.value;
                 if (gainXmasBox && audioCtx) {
@@ -910,7 +921,10 @@
     if (params.get('audioDemo') === '1') audio_demo_active = true;
     if (params.get('fireflies') === '0') show_fireflies = false;
     if (params.get('leaves') === '0') show_falling_leaves = false;
+    if (params.get('leaves') === '1') show_falling_leaves = true;
     if (params.get('xmas') === '0') show_christmas_tree = false;
+    if (params.get('village') === '0') show_distant_town = false;
+    if (params.get('village') === '1') show_distant_town = true;
     if (params.has('parallaxX')) {
         const px = Math.max(-1, Math.min(1, parseFloat(params.get('parallaxX')) || 0));
         parX = targetParX = px;
@@ -1227,6 +1241,7 @@
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, assets.rightFg.dataTex);
         gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.albedoTex);
         gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, assets.xmasTree.dataTex);
+        gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, assets.hamletTex);
 
         gl.uniform1i(uComp.u_scene_tex, 0);
         gl.uniform1i(uComp.u_cloud_tex, 1);
@@ -1236,6 +1251,7 @@
         gl.uniform1i(uComp.u_fg_right_data, 5);
         gl.uniform1i(uComp.u_xmas_albedo, 6);
         gl.uniform1i(uComp.u_xmas_data, 7);
+        gl.uniform1i(uComp.u_hamlet_tex, 8);
         gl.uniform2f(uComp.u_resolution, fboMain.w, fboMain.h);
         gl.uniform1f(uComp.u_time, elapsed);
         gl.uniform1f(uComp.u_hdr_scale, hdrScale);
@@ -1250,6 +1266,7 @@
         gl.uniform1f(uComp.u_show_fireflies, show_fireflies ? 1.0 : 0.0);
         gl.uniform1f(uComp.u_show_leaves, show_falling_leaves ? 1.0 : 0.0);
         gl.uniform1f(uComp.u_show_christmas_tree, show_christmas_tree ? 1.0 : 0.0);
+        gl.uniform1f(uComp.u_show_distant_town, show_distant_town ? 1.0 : 0.0);
         gl.uniform1i(uComp.u_audio_mode, audio_reactive_mode);
         gl.uniform1f(uComp.u_audio_bass, audioBass);
         gl.uniform1f(uComp.u_audio_mid, audioMid);

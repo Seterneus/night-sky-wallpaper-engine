@@ -159,59 +159,74 @@
     }
 
     // ------------------------------------------------------------------------
-    // Rich Multi-Layer Stars + Hero Diffraction Star
+    // Crisp Pinpoint Starfield (Airy Cores, 4-Point Diamond Glints & Blackbody Palette)
     // ------------------------------------------------------------------------
-    vec3 compute_stars(vec2 uv, float t, float aspect, float cloud_trans, float horizon_y) {
+    vec3 compute_stars(vec2 uv, float t, float aspect, float cloud_trans, float horizon_y, float aurora_lum) {
         if (uv.y < horizon_y + 0.02) return vec3(0.0);
-        float vis = cloud_trans * (1.0 - u_rain_light * 0.45) * (1.0 - u_rain_heavy * 0.95) * (1.0 - u_snow_amt * 0.35);
+        float vis = cloud_trans * (1.0 - u_rain_light * 0.45) * (1.0 - u_rain_heavy * 0.95) * (1.0 - u_snow_amt * 0.30);
         vis *= smoothstep(horizon_y + 0.02, horizon_y + 0.14, uv.y);
+        // Subtle attenuation of stars sitting behind bright aurora curtains (deep space depth!)
+        vis *= mix(1.0, 0.42, clamp(aurora_lum * 1.2, 0.0, 0.75));
         if (vis <= 0.01) return vec3(0.0);
 
         float hi_sparkle = 1.0 + u_audio_high * 0.75 * float(u_audio_mode == 1);
         vec3 star_col = vec3(0.0);
 
         for (int layer = 0; layer < 4; ++layer) {
-            float scale = (layer == 0) ? 115.0 : ((layer == 1) ? 68.0 : ((layer == 2) ? 38.0 : 18.0));
-            float thresh = (layer == 0) ? 0.66 : ((layer == 1) ? 0.80 : ((layer == 2) ? 0.92 : 0.975));
+            float scale = (layer == 0) ? 128.0 : ((layer == 1) ? 76.0 : ((layer == 2) ? 44.0 : 22.0));
+            float thresh = (layer == 0) ? 0.65 : ((layer == 1) ? 0.80 : ((layer == 2) ? 0.925 : 0.982));
             vec2 p = vec2(uv.x * aspect, uv.y) * scale;
-            p.x += t * 0.002 * float(layer + 1);
+            p.x += t * 0.0014 * float(layer + 1);
 
             vec2 id = floor(p);
             vec2 f  = fract(p) - 0.5;
             float exist = hash12(id + float(layer) * 31.7 + 7.1);
             if (exist > thresh) {
-                vec2 rnd = (hash22(id + float(layer) * 19.3) - 0.5) * 0.66;
-                float d = length(f - rnd);
+                vec2 rnd = (hash22(id + float(layer) * 19.3) - 0.5) * 0.60;
+                // Physical pixel-space distance keeps stars razor-crisp & never snow-like!
+                vec2 d_px = (f - rnd) / scale * u_resolution.y;
+                float dist_px = length(d_px);
 
                 float phase = hash12(id + 11.4) * 6.2831;
-                float spd = 0.7 + hash12(id + 23.8) * 1.9;
-                float twinkle = mix(1.0, 0.62 + 0.38 * sin(t * spd + phase), 0.75);
+                float spd = 0.75 + hash12(id + 23.8) * 1.85;
+                float twinkle = mix(1.0, 0.58 + 0.42 * sin(t * spd + phase) * cos(t * spd * 0.63 - phase * 0.7), 0.80);
 
-                float mag = pow(hash12(id + 47.2), 1.4);
-                float base_b = (layer == 0) ? 0.35 : ((layer == 1) ? 0.55 : ((layer == 2) ? 0.80 : 1.15));
-                float r = (layer == 0) ? 0.032 : ((layer == 1) ? 0.042 : ((layer == 2) ? 0.055 : 0.070));
-                float core = smoothstep(r, 0.0, d) + exp(-d * (layer >= 2 ? 24.0 : 42.0)) * (layer >= 2 ? 0.25 : 0.08);
+                float mag = pow(hash12(id + 47.2), 1.35);
+                float base_b = (layer == 0) ? 0.42 : ((layer == 1) ? 0.64 : ((layer == 2) ? 0.88 : 1.18));
+                float core_r = (layer == 0) ? 0.85 : ((layer == 1) ? 1.00 : ((layer == 2) ? 1.18 : 1.35));
+                float core = smoothstep(core_r, 0.0, dist_px);
+                float corona = exp(-dist_px * ((layer >= 2) ? 0.95 : 1.65)) * ((layer == 3) ? 0.28 : ((layer == 2) ? 0.16 : 0.05));
 
+                float spikes = 0.0;
+                if (layer >= 2) {
+                    float sp_len = (layer == 3) ? 0.34 : 0.55;
+                    spikes = (exp(-abs(d_px.y) * 1.65) * exp(-abs(d_px.x) * sp_len)
+                            + exp(-abs(d_px.x) * 1.65) * exp(-abs(d_px.y) * sp_len))
+                            * ((layer == 3) ? 0.62 : 0.34);
+                }
+
+                // Planck Blackbody stellar temperature palette (O/B -> A/F -> G -> K -> M)
                 float tint = hash12(id + 63.9);
-                vec3 c = tint < 0.38 ? vec3(0.84, 0.93, 1.0)
-                       : tint < 0.72 ? vec3(1.0, 1.0, 1.0)
-                       : tint < 0.90 ? vec3(1.0, 0.95, 0.84)
-                       : vec3(0.70, 0.85, 1.0);
+                vec3 c = tint < 0.24 ? vec3(0.64, 0.82, 1.10)  // Ice-Blue
+                       : tint < 0.50 ? vec3(0.88, 0.94, 1.05)  // Silver-White
+                       : tint < 0.72 ? vec3(1.05, 0.93, 0.73)  // Champagne-Gold
+                       : tint < 0.90 ? vec3(1.08, 0.80, 0.55)  // Peach-Amber
+                       :               vec3(1.06, 0.67, 0.50); // Rose-Ember
 
-                star_col += c * core * base_b * (0.45 + 0.75 * mag) * twinkle;
+                star_col += c * (core + corona + spikes) * base_b * (0.48 + 0.74 * mag) * twinkle;
             }
         }
 
-        // Subtle Hero Bright Star (4-point diffraction spikes)
+        // Subtle Hero Bright Star (crisp 4-point diffraction spikes)
         vec2 hero_pos = vec2(0.372, 0.815) + u_parallax * vec2(0.003, 0.0015);
         vec2 hp = (uv - hero_pos) * vec2(aspect, 1.0);
         float hd = length(hp);
         if (hd < 0.05) {
             float hero_twinkle = 0.88 + 0.12 * sin(t * 1.4 + 0.7);
-            float hcore = exp(-hd * 520.0) * 1.8 + exp(-hd * 110.0) * 0.40;
-            float spike_h = exp(-abs(hp.y) * 900.0) * exp(-abs(hp.x) * 95.0);
-            float spike_v = exp(-abs(hp.x) * 900.0) * exp(-abs(hp.y) * 95.0);
-            star_col += vec3(0.90, 0.96, 1.0) * (hcore + (spike_h + spike_v) * 0.72) * hero_twinkle * hi_sparkle;
+            float hcore = exp(-hd * 680.0) * 1.9 + exp(-hd * 170.0) * 0.32;
+            float spike_h = exp(-abs(hp.y) * 1150.0) * exp(-abs(hp.x) * 105.0);
+            float spike_v = exp(-abs(hp.x) * 1150.0) * exp(-abs(hp.y) * 105.0);
+            star_col += vec3(0.80, 0.92, 1.08) * (hcore + (spike_h + spike_v) * 0.78) * hero_twinkle * hi_sparkle;
         }
         return star_col * vis * hi_sparkle;
     }
@@ -305,33 +320,38 @@
     }
 
     // ------------------------------------------------------------------------
-    // Higher, Softer, Natural Nocturnal Clouds (NO oil swirls, NO moon cutout!)
+    // Higher, Softer, Continuously Drifting Nocturnal Clouds
     // ------------------------------------------------------------------------
+    float pdist(float a, float b) {
+        float d = abs(fract(a) - b);
+        return min(d, 1.0 - d);
+    }
+
     float sample_cloud_field(vec2 uv, float t, float aspect, float layer_idx) {
         // High upper-sky cloud belt (y = 0.68..0.96) in clear weather; smoothly descends to horizon in storm!
         float base_low  = mix(0.67, 0.28, u_rain_heavy);
         float base_high = mix(0.95, 1.02, u_rain_heavy);
         float band = smoothstep(base_low, base_low + mix(0.13, 0.18, u_rain_heavy), uv.y) * smoothstep(base_high + 0.05, base_high - 0.06, uv.y);
 
-        // Soft upper-flanking cloud shelves (positioned HIGHER in sky, no moon cutout donut!)
-        float left_shelf  = exp(-pow((uv.x - 0.18) * 2.35, 2.0) - pow((uv.y - 0.80) * 8.2, 2.0)) * 0.92;
-        float mid_high    = exp(-pow((uv.x - 0.48) * 3.20, 2.0) - pow((uv.y - 0.78) * 9.8, 2.0)) * 0.74;
-        float right_shelf = exp(-pow((uv.x - 0.86) * 2.30, 2.0) - pow((uv.y - 0.82) * 7.8, 2.0)) * 0.90;
-        float cluster = max(max(left_shelf, mid_high), right_shelf);
+        // Horizontally periodic drifting cloud banks (visibly glide across the night sky!)
+        float bank_spd = (0.0052 + u_wind_amt * 0.0075 + u_rain_heavy * 0.0080) * (layer_idx == 0.0 ? 1.0 : 1.65);
+        float wx = fract(uv.x * 0.78 + t * bank_spd + layer_idx * 0.37);
+        float b1 = exp(-pow(pdist(wx, 0.16) * 5.2, 2.0) - pow((uv.y - 0.81) * 8.0, 2.0)) * 0.92;
+        float b2 = exp(-pow(pdist(wx, 0.50) * 6.0, 2.0) - pow((uv.y - 0.78) * 9.2, 2.0)) * 0.78;
+        float b3 = exp(-pow(pdist(wx, 0.83) * 5.0, 2.0) - pow((uv.y - 0.83) * 7.6, 2.0)) * 0.90;
+        float cluster = max(max(b1, b2), b3);
 
-        float overcast_amt = clamp(u_rain_heavy * 0.94 + u_rain_light * 0.35 + u_snow_amt * 0.40, 0.0, 1.0);
+        float overcast_amt = clamp(u_rain_heavy * 0.94 + u_rain_light * 0.35 + u_snow_amt * 0.42, 0.0, 1.0);
         float region = mix(cluster, max(cluster, band * 0.90), overcast_amt);
         if (region <= 0.02) return 0.0;
 
-        float spd = (0.0018 + u_wind_amt * 0.0036 + u_rain_heavy * 0.0045) * (layer_idx == 0.0 ? 1.0 : 1.55);
-        // Clean un-warped multi-scale fBm coordinates (eliminates oily stringy swirls!)
-        vec2 c_uv = vec2(uv.x * aspect * (layer_idx == 0.0 ? 0.42 : 0.78) + t * spd + layer_idx * 0.41,
+        // Matched + evolving internal wisp drift so clouds both travel AND billow gently
+        vec2 c_uv = vec2(uv.x * aspect * (layer_idx == 0.0 ? 0.42 : 0.78) + t * bank_spd * 1.35 + layer_idx * 0.41,
                          (uv.y - 0.65) * (layer_idx == 0.0 ? 1.85 : 2.65));
 
         float macro = texture(u_cloud_tex, c_uv).r;
-        float wisp  = texture(u_cloud_tex, c_uv * 2.15 + vec2(t * spd * 0.25, 0.19)).g;
-        // In Snow mode, soften clouds into smooth misty winter stratus!
-        float detail_mix = mix(0.32, 0.14, u_snow_amt);
+        float wisp  = texture(u_cloud_tex, c_uv * 2.15 + vec2(t * bank_spd * 0.45, t * 0.0016 + 0.19)).g;
+        float detail_mix = mix(0.32, 0.22, u_snow_amt);
         float shape = mix(macro, wisp, detail_mix);
 
         float density = shape * region;
@@ -339,9 +359,9 @@
         thresh = mix(thresh, 0.10, u_rain_heavy);
         thresh = mix(thresh, 0.24, u_snow_amt);
 
-        float soft_edge = mix(0.38, 0.56, u_snow_amt);
+        float soft_edge = mix(0.38, 0.52, u_snow_amt);
         float d = smoothstep(thresh, thresh + soft_edge, density);
-        return clamp(d * (layer_idx == 0.0 ? 0.84 : 0.54), 0.0, 1.0);
+        return clamp(d * (layer_idx == 0.0 ? 0.84 : 0.56), 0.0, 1.0);
     }
 
     vec4 compute_clouds(vec2 uv, float t, float aspect, vec2 moon_pos, float aurora_amt, vec3 aurora_tint) {
@@ -391,8 +411,8 @@
             cloud_col += vec3(0.58, 0.74, 1.02) * l_glow * (0.35 + 0.65 * (1.0 - self_shadow * 0.4));
         }
 
-        // Softer translucent alpha (especially calm & misty during snow!)
-        float alpha = smoothstep(0.03, 0.86, density) * mix(mix(0.82, 0.92, u_rain_heavy), 0.64, u_snow_amt);
+        // Softer translucent alpha (clearly drifting yet calm & misty during snow!)
+        float alpha = smoothstep(0.03, 0.86, density) * mix(mix(0.82, 0.92, u_rain_heavy), 0.72, u_snow_amt);
         return vec4(cloud_col, alpha);
     }
 
@@ -630,10 +650,14 @@
         vec4 clouds = compute_clouds(sky_uv + u_parallax * vec2(0.005, 0.002), u_time, aspect, moon_pos, u_aurora_amt, aurora_tint);
         float cloud_trans = 1.0 - clouds.a;
 
+        // Compute aurora before stars so bright aurora curtains subtly veil distant faint stars
+        vec3 aurora_col = compute_aurora(sky_uv, u_time, aspect, horizon_y);
+        float aurora_lum = dot(aurora_col, vec3(0.3, 0.5, 0.2));
+
         // Stars, Meteor & Aurora (behind high clouds)
-        col += compute_stars(sky_uv, u_time, aspect, cloud_trans, horizon_y);
+        col += compute_stars(sky_uv, u_time, aspect, cloud_trans, horizon_y, aurora_lum);
         col += compute_shooting_star(sky_uv, aspect, cloud_trans);
-        col += compute_aurora(sky_uv, u_time, aspect, horizon_y) * mix(0.30, 1.0, cloud_trans);
+        col += aurora_col * mix(0.30, 1.0, cloud_trans);
 
         // Clean Moon + Smooth Radial Glow (ZERO circular ring!)
         float moon_alpha = 0.0, d_moon = 1.0, phase_lit = 1.0;
@@ -737,6 +761,7 @@
     uniform sampler2D u_fg_right_data;
     uniform sampler2D u_xmas_albedo;
     uniform sampler2D u_xmas_data;
+    uniform sampler2D u_hamlet_tex;
 
     uniform vec2  u_resolution;
     uniform float u_time;
@@ -754,6 +779,7 @@
     uniform float u_show_fireflies;
     uniform float u_show_leaves;
     uniform float u_show_christmas_tree;
+    uniform float u_show_distant_town;
 
     uniform int   u_audio_mode;
     uniform float u_audio_bass;
@@ -900,24 +926,51 @@
         return out_l;
     }
 
+    // Unified-Tempo, Smooth Shifting-Angle Winter Snowfall (distinct soft bokeh flakes!)
     vec3 compute_snow(vec2 uv, float t, float aspect) {
         if (u_snow_amt <= 0.005) return vec3(0.0);
-        float drift = u_wind_amt * 0.16 + 0.03;
+
+        float base_fall = 0.038 * (1.0 + u_wind_amt * 0.16);
+        float wind_amp = 0.015 + u_wind_amt * 0.024;
+        // Analytical velocity + exact integral guarantees smooth breathing between L->R, straight down & R->L!
+        float vx_now = (sin(t * 0.095) * 0.68 + sin(t * 0.041 + 1.2) * 0.32) * wind_amp;
+        float x_disp = (-cos(t * 0.095) / 0.095 * 0.68 - cos(t * 0.041 + 1.2) / 0.041 * 0.32) * wind_amp;
+
         float tot = 0.0;
         for (int l = 0; l < 3; ++l) {
-            float sc = l == 0 ? 40.0 : (l == 1 ? 24.0 : 13.0);
-            float fs = l == 0 ? 0.65 : (l == 1 ? 1.05 : 1.55);
-            float r  = l == 0 ? 0.026 : (l == 1 ? 0.042 : 0.068);
-            vec2 sp = vec2((uv.x + drift * uv.y) * aspect * sc, uv.y * sc + t * fs);
-            sp.x += sin(t * 1.1 + sp.y * 0.65 + float(l) * 2.1) * 0.38;
-            vec2 id = floor(sp), f = fract(sp) - 0.5;
+            float v_fall = (l == 0) ? base_fall * 0.88 : ((l == 1) ? base_fall * 1.00 : base_fall * 1.12);
+            float sc     = (l == 0) ? 38.0 : ((l == 1) ? 25.0 : 15.0);
+            float thresh = (l == 2) ? 0.88 : 0.74;
+            float r      = (l == 0) ? 0.030 : ((l == 1) ? 0.046 : 0.066);
+            float layer_a = (l == 2) ? 0.52 : ((l == 1) ? 0.42 : 0.32);
+
+            vec2 sp = vec2((uv.x - x_disp) * aspect, uv.y + t * v_fall) * sc;
+            vec2 id = floor(sp);
+            vec2 f  = fract(sp) - 0.5;
             float ex = hash12(id + float(l) * 47.3);
-            if (ex > (l == 2 ? 0.89 : 0.74)) {
-                float d = length(f - (hash22(id) - 0.5) * 0.66);
-                tot += (smoothstep(r, r * 0.15, d) + (l == 2 ? exp(-d * 18.0) * 0.36 : 0.0)) * (l == 2 ? 0.82 : (l == 1 ? 0.60 : 0.40)) * ex;
+            if (ex > thresh) {
+                // Keep flutter strictly inside cell margin (max offset 0.33 + r 0.066 < 0.50 -> zero popping!)
+                vec2 base_off = (hash22(id + float(l) * 13.7) - 0.5) * 0.44;
+                float ph = hash12(id + 19.7 + float(l) * 7.1) * 6.2831;
+                vec2 flutter = vec2(sin(t * 1.25 + ph) * 0.11, cos(t * 0.95 + ph * 1.3) * 0.04);
+                vec2 delta = f - (base_off + flutter);
+
+                // Subtle velocity-aligned soft oval bokeh (unmistakably distinct from pinpoint stars!)
+                vec2 v_dir = normalize(vec2(vx_now * aspect, -v_fall));
+                vec2 v_perp = vec2(-v_dir.y, v_dir.x);
+                float d_along = dot(delta, v_dir) * 0.78;
+                float d_perp  = dot(delta, v_perp);
+                float d = length(vec2(d_perp, d_along));
+
+                float flake = smoothstep(r, r * 0.22, d) * layer_a;
+                tot += flake * (0.72 + 0.28 * ex);
             }
         }
-        return vec3(0.84, 0.92, 1.04) * tot * u_snow_amt;
+        vec3 aurora_snow_col = (u_aurora_color_mode == 1) ? vec3(0.76, 0.56, 0.96)
+                             : (u_aurora_color_mode == 2) ? vec3(0.46, 0.84, 0.98)
+                             : vec3(0.48, 0.90, 0.70);
+        vec3 snow_tint = mix(vec3(0.62, 0.75, 0.92), aurora_snow_col, u_aurora_amt * 0.18);
+        return snow_tint * tot * u_snow_amt;
     }
 
     vec3 compute_rain(vec2 uv, float t, float aspect, vec2 torch_pos, vec3 torch_hue) {
@@ -1274,6 +1327,56 @@
                     texture(u_scene_tex, clamp(uv - hb_off * 2.1, 0.002, 0.998)).rgb * 0.13
                 ) / u_hdr_scale;
                 col = mix(col, sky_blur, h_band * 0.52);
+            }
+        }
+
+        // Distant Nordic Fjord Hamlet (Center-Left Mountain Cove) & Rippled Far-Water Reflection
+        if (u_show_distant_town > 0.5) {
+            vec2 h_size = vec2(0.106 / max(0.75, aspect / 1.7778), 0.030);
+            vec2 h_orig = vec2(0.270 - u_parallax.x * 0.015, horizon_y - 0.0038);
+            float h_vis = (1.0 - u_fog_amt * 0.52) * (1.0 - u_rain_heavy * 0.45) * (1.0 - u_snow_amt * 0.14);
+            vec2 h_uv = (uv - h_orig) / h_size;
+
+            // Subtle warm atmospheric cove glow right along waterline
+            if (h_uv.x > -0.18 && h_uv.x < 1.18 && h_uv.y > -0.35 && h_uv.y < 1.35) {
+                float cove_glow = exp(-length((h_uv - vec2(0.5, 0.18)) * vec2(1.0, 2.2)) * 3.0) * 0.042 * h_vis;
+                col += vec3(1.0, 0.66, 0.28) * cove_glow;
+            }
+
+            if (h_uv.x >= 0.0 && h_uv.x <= 1.0 && h_uv.y >= 0.0 && h_uv.y <= 1.0) {
+                vec4 ht = texture(u_hamlet_tex, h_uv);
+                if (ht.a > 0.02) {
+                    vec3 haze_col = mix(vec3(0.024, 0.044, 0.080), vec3(0.046, 0.076, 0.124), u_snow_amt) * mix(1.0, 0.55, u_rain_heavy);
+                    vec3 roof_snow = vec3(0.28, 0.39, 0.55) * ht.g * u_snow_amt;
+                    vec3 sil_base = vec3(ht.r * 0.26, ht.r * 0.24, ht.r * 0.30) + roof_snow;
+                    float haze_mix = clamp(mix(0.58, 0.80, max(u_fog_amt, u_snow_amt * 0.45)), 0.58, 0.86);
+                    vec3 sil_col = mix(sil_base, haze_col, haze_mix);
+                    float base_seat = smoothstep(0.0, 0.10, h_uv.y);
+                    col = mix(col, sil_col, ht.a * 0.90 * mix(0.65, 1.0, base_seat));
+
+                    if (ht.b > 0.02) {
+                        float wid = floor(h_uv.x * 48.0) + floor(h_uv.y * 16.0) * 53.0;
+                        float live = 0.78 + 0.22 * sin(u_time * (0.18 + hash11(wid) * 0.25) + wid * 2.1);
+                        live *= (0.93 + 0.07 * sin(u_time * 3.4 + wid * 5.7));
+                        vec3 win_col = mix(vec3(1.00, 0.58, 0.20), vec3(1.00, 0.78, 0.42), hash11(wid + 9.3));
+                        col += win_col * pow(ht.b, 1.10) * live * h_vis * 1.08;
+                    }
+                }
+            } else if (uv.y < horizon_y && uv.y > horizon_y - 0.052) {
+                float y_dist = horizon_y - uv.y;
+                vec2 r_huv = vec2((uv.x + wN.x * 0.045 - h_orig.x) / h_size.x, (y_dist * 0.78 + wN.y * 0.012) / h_size.y);
+                if (r_huv.x >= -0.04 && r_huv.x <= 1.04 && r_huv.y >= 0.0 && r_huv.y <= 1.0) {
+                    float eb = (
+                        texture(u_hamlet_tex, clamp(r_huv, 0.0, 1.0)).b * 0.44 +
+                        texture(u_hamlet_tex, clamp(r_huv + vec2(0.014, 0.0), 0.0, 1.0)).b * 0.28 +
+                        texture(u_hamlet_tex, clamp(r_huv - vec2(0.014, 0.0), 0.0, 1.0)).b * 0.28
+                    );
+                    if (eb > 0.01) {
+                        float r_fade = exp(-y_dist * 60.0) * smoothstep(0.0, 0.004, y_dist);
+                        float shimmer = 0.65 + 0.35 * sin(wN.y * 145.0 + u_time * 1.8);
+                        col += vec3(1.00, 0.68, 0.30) * eb * r_fade * shimmer * h_vis * 0.48;
+                    }
+                }
             }
         }
 

@@ -2,7 +2,7 @@
   "file": "index.html",
   "preview": "preview.gif",
   "title": "Night Sky - Aurora Borealis & Mountain Lake",
-  "description": "Night Sky — Aurora Borealis & Mountain Lake (v2.2 Winter Snow, Smooth Transitions & Real Christmas Audio)\n\nA cinematic, real-time multi-pass WebGL 2.0 alpine night lake wallpaper defaulting to Winter Snowfall + Arctic Cyan Aurora (Bright 85%):\n• Lush winter snow cushions across all evergreens, the decorated Christmas tree, shore bushes, rocks, banks & distant mountain ranges\n• Seamless spatial & temporal transitions (feathered submerged shorelines, 5-tap atmospheric horizon mist blur, Gaussian-smoothed mountain ridges, optical light-wrap & dreamy soft-focus weather crossfade blur)\n• Photorealistic Christmas Tree with animated swaying warm lanterns, twinkling multi-color fairy lights, golden star topper & lake reflections (toggleable)\n• Distant Flying Santa Sleigh & 4 animated galloping reindeer with Rudolph nose glow & golden stardust trail (toggleable, hotkey C)\n• Real studio-recorded Christmas audio (wooden Christmas music box, bell chimes & sleigh bells synced to Santa flights) layered with 15 authentic recorded nature soundscapes\n• Full-overscan Mouse Depth Parallax, cratered Moon phases, Music Sync (Atmospheric & Aurora Sky Spectrum), all 6 weather cycles, 12 fireflies, autumn leaves, shooting stars & flying owl\n\nCopyright (c) 2026 Samandar Abdullaev Sobirovich. All Rights Reserved.",
+  "description": "Night Sky — Aurora Borealis & Mountain Lake (v2.3 Starfield, Living Snow, Drifting Clouds & Nordic Fjord Hamlet)\n\nA cinematic, real-time multi-pass WebGL 2.0 alpine night lake wallpaper defaulting to Winter Snowfall + Arctic Cyan Aurora (Bright 85%):\n• Crisp pinpoint Blackbody starfield with subtle 4-point diamond glints (ice-blue, silver, champagne-gold, amber, rose-ember) clearly distinct from soft oval snow bokeh\n• Unified-tempo, smooth shifting-angle snowfall (breathes gracefully between left-to-right, straight down & right-to-left) with autumn leaves off by default in winter\n• Continuously drifting multi-layer nocturnal clouds across the upper sky\n• Subtle Distant Nordic Fjord Hamlet (Lofoten/Tromsø style) nestled in the center-left mountain cove with warm cabin windows, pier lights, chapel spire & rippled far-water reflections (toggleable, hotkey D)\n• Lush winter snow cushions across all evergreens, decorated Christmas tree (toggleable, hotkey X), shore bushes, rocks, banks & distant mountains\n• Distant Flying Santa Sleigh & animated reindeer with stardust trail (toggleable, hotkey C)\n• Real studio-recorded Christmas audio (music box, chimes & sleigh bells synced to Santa) layered with 15 nature soundscapes, Music Sync, Moon Phases, Mouse Parallax & 6 weather cycles\n\nCopyright (c) 2026 Samandar Abdullaev Sobirovich. All Rights Reserved.",
   "type": "web",
   "visibility": "public",
   "tags": ["Nature", "Relaxing", "Fantasy", "Atmospheric"],
@@ -86,6 +86,12 @@
         "value": true,
         "order": 8
       },
+      "show_distant_town": {
+        "text": "Distant Mountain Cove Village Lights",
+        "type": "bool",
+        "value": true,
+        "order": 9
+      },
       "audio_reactive_mode": {
         "text": "Music Sync Mode (Audio Reactive)",
         "type": "combo",
@@ -95,7 +101,7 @@
           {"label": "Aurora Sky Spectrum", "value": "spectrum"},
           {"label": "Off", "value": "off"}
         ],
-        "order": 9
+        "order": 10
       },
       "audio_sensitivity": {
         "text": "Music Sync Sensitivity",
@@ -105,7 +111,7 @@
         "max": 2.0,
         "precision": 2,
         "step": 0.05,
-        "order": 10
+        "order": 11
       },
       "quality_preset": {
         "text": "Render Quality Preset",
@@ -116,55 +122,55 @@
           {"label": "High (Balanced Sharpness)", "value": "high"},
           {"label": "Balanced (Best Performance)", "value": "balanced"}
         ],
-        "order": 11
+        "order": 12
       },
       "mouse_parallax": {
         "text": "Subtle Mouse Depth Parallax",
         "type": "bool",
         "value": true,
-        "order": 12
+        "order": 13
       },
       "storm_purple_torch": {
         "text": "Void-Purple Torch Surge in Thunderstorms",
         "type": "bool",
         "value": true,
-        "order": 13
+        "order": 14
       },
       "show_fireflies": {
         "text": "Bioluminescent Fireflies",
         "type": "bool",
         "value": true,
-        "order": 14
+        "order": 15
       },
       "show_falling_leaves": {
         "text": "Falling Autumn Leaves",
         "type": "bool",
-        "value": true,
-        "order": 15
+        "value": false,
+        "order": 16
       },
       "shooting_stars": {
         "text": "Autonomous Shooting Stars (7-25s)",
         "type": "bool",
         "value": true,
-        "order": 16
+        "order": 17
       },
       "owl_silhouette": {
         "text": "Flying Owl Silhouette (Wildlife)",
         "type": "bool",
         "value": true,
-        "order": 17
+        "order": 18
       },
       "sound_enabled": {
         "text": "Nature Audio & Ambiance",
         "type": "bool",
         "value": true,
-        "order": 18
+        "order": 19
       },
       "christmas_sounds": {
         "text": "Christmas Sounds (Music Box, Chimes & Sleigh Bells)",
         "type": "bool",
         "value": true,
-        "order": 19
+        "order": 20
       }
     }
   }

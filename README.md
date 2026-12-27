@@ -1,4 +1,4 @@
-# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.2)
+# 🌌 Night Sky — Aurora Borealis & Mountain Lake (v2.3)
 ### Cinematic Multi-Pass WebGL 2.0 Wallpaper Engine Experience & Live Web Demo
 
 [![Live Web Demo](https://img.shields.io/badge/🌐%20Live%20Demo-Run%20in%20Browser-success?style=for-the-badge&logo=googlechrome&logoColor=white)](https://seterneus.github.io/night-sky-wallpaper-engine/)
@@ -15,6 +15,21 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 
 👉 **[Launch Live Web Demo (GitHub Pages)](https://seterneus.github.io/night-sky-wallpaper-engine/)**  
 *(Works on Windows, macOS, Linux, iPhone, iPad, and Android — zero external dependencies)*
+
+---
+
+## ✨ What's New in v2.3 (Blackbody Starfield, Living Snow, Drifting Clouds & Nordic Fjord Hamlet)
+
+* **✨ Crisp Pinpoint Blackbody Starfield**:
+  * Restyled stars with razor-sharp pixel-space Airy cores, subtle 4-point diamond diffraction glints on brighter stars, and realistic Planck Blackbody stellar temperatures (ice-blue, silver-white, champagne-gold, soft peach-amber, and rose-ember), naturally veiled behind bright aurora curtains.
+* **❄️ Unified-Tempo, Shifting-Angle Snowfall**:
+  * All snow depth layers now fall at a calm, cohesive tempo from top to bottom with zero cell popping, shaped as soft translucent tilted bokeh ice crystals so snow and stars never look alike.
+  * Wind angle smoothly breathes between **left-to-right (`↘`)**, **straight down (`↓`)**, and **right-to-left (`↙`)**.
+  * **Falling Autumn Leaves** are now **off by default** for the winter theme (still toggleable via Wallpaper Engine).
+* **☁️ Continuously Drifting High Clouds**:
+  * Replaced fixed cloud shelf masks with horizontally periodic multi-altitude cloud banks so upper-sky clouds visibly glide and billow across the night sky.
+* **🏘️ Distant Nordic Fjord Hamlet** *(toggleable via `[D]` or Wallpaper Engine `show_distant_town`)*:
+  * A quiet, Lofoten/Tromsø-style coastal hamlet tucked into the **center-left mountain cove**, featuring tiny snow-capped cabins, a slender chapel spire, waterfront pier, foothill conifers, ~20 subtle warm amber lights, and gently rippled far-water reflections.
 
 ---
 
@@ -102,6 +117,7 @@ A real-time, multi-pass WebGL 2.0 alpine night lake environment crafted for Wall
 | **`O`** | Trigger instant **Flying Owl** |
 | **`C`** | Trigger instant **Santa Sleigh & Reindeer** |
 | **`X`** | Toggle **Christmas Tree & Lanterns** |
+| **`D`** | Toggle **Distant Mountain Cove Village Lights** |
 | **`M`** | **Mute / Unmute** Nature Audio |
 | **`B` / `H`** | Toggle Onscreen Controls Panel |
 
